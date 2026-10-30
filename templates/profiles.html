@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}Profiles — Shelf{% endblock %}
+
+{% block content %}
+<main class="container">
+  <div class="page-head">
+    <div>
+      <h1>Profiles</h1>
+      <p class="page-subtitle">Separate shelves, progress and downloads — no passwords</p>
+    </div>
+    <div class="head-actions">
+      <a class="btn" href="{{ url_for('library') }}">My library</a>
+    </div>
+  </div>
+
+  <p class="profile-note">
+    Each profile keeps its own reading progress, library and offline downloads on this
+    device. Pick your profile once per device; you can switch anytime.
+  </p>
+
+  <div class="profile-grid">
+    {% for profile in profiles %}
+    <article class="profile-card{% if profile.id == current_profile_id %} current{% endif %}">
+      <span class="profile-avatar large" style="--hue: {{ cover_hue(profile.name) }}">{{ profile.name[:1]|upper }}</span>
+      <div class="profile-info">
+        <h2>{{ profile.name }}</h2>
+        <p>{{ profile.book_count }} {% if profile.book_count == 1 %}book{% else %}books{% endif %}</p>
+      </div>
+      {% if profile.id == current_profile_id %}
+      <span class="status-badge">Current</span>
+      {% else %}
+      <form method="post" action="{{ url_for('select_profile', profile_id=profile.id) }}">
+        <input type="hidden" name="next" value="{{ next }}">
+        <button class="btn" type="submit">Use</button>
+      </form>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </div>
+
+  <form class="profile-create" method="post" action="{{ url_for('create_profile') }}">
+    <input type="hidden" name="next" value="{{ next }}">
+    <label class="field">
+      <span>New profile</span>
+      <input type="text" name="name" maxlength="40" required placeholder="Name, e.g. Anna">
+    </label>
+    <button class="btn btn-primary" type="submit">Create profile</button>
+  </form>
+</main>
+{% endblock %}

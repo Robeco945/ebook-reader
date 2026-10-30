@@ -1,8 +1,30 @@
 window.ShelfOffline = (() => {
-  const DB_NAME = "shelf-offline";
   const DB_VERSION = 1;
   const BOOKS = "books";
   const PROGRESS = "progress";
+
+  function resolveProfileId() {
+    const params = new URLSearchParams(window.location.search);
+    const fromUrl = Number(params.get("profile"));
+    const meta = document.querySelector('meta[name="shelf-profile-id"]');
+    const fromMeta = meta ? Number(meta.content) : 0;
+    const stored = Number(window.localStorage.getItem("shelf.profileId"));
+
+    let profileId = 1;
+    if (Number.isFinite(fromUrl) && fromUrl > 0) {
+      profileId = fromUrl;
+    } else if (Number.isFinite(fromMeta) && fromMeta > 0) {
+      profileId = fromMeta;
+    } else if (Number.isFinite(stored) && stored > 0) {
+      profileId = stored;
+    }
+
+    window.localStorage.setItem("shelf.profileId", String(profileId));
+    return profileId;
+  }
+
+  const PROFILE_ID = resolveProfileId();
+  const DB_NAME = `shelf-offline-${PROFILE_ID}`;
   let dbPromise = null;
   let flushPromise = null;
 
@@ -121,6 +143,8 @@ window.ShelfOffline = (() => {
               cover: entry.cover,
               percent: entry.percent,
               status: entry.status || undefined,
+              page: entry.page,
+              page_total: entry.page_total,
             }),
           });
         } catch (_error) {
@@ -142,6 +166,8 @@ window.ShelfOffline = (() => {
             ...entry,
             percent: payload.book.percent,
             status: payload.book.status,
+            page: payload.book.page,
+            page_total: payload.book.page_total,
             pending: false,
             updatedAt: Date.now(),
           });
@@ -166,6 +192,7 @@ window.ShelfOffline = (() => {
   }
 
   return {
+    profileId: PROFILE_ID,
     saveBook,
     getBook: (id) => read(BOOKS, Number(id)),
     listBooks: () => readAll(BOOKS),

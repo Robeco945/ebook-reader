@@ -42,7 +42,9 @@
         <div class="library-meta">
           <span>{{ book.author }}</span>
           <span class="status-badge">{{ statuses[book.status] }}</span>
-          <span>{{ '%.0f'|format(book.percent) }}% read</span>
+          <span>
+            {% if book.page and book.page_total %}Page {{ book.page }} / {{ book.page_total }} · {% endif %}{{ '%.0f'|format(book.percent) }}% read
+          </span>
           {% if book.finished_at %}
           <span>Finished {{ book.finished_at|nicedate }}</span>
           {% endif %}

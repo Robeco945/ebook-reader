@@ -67,22 +67,39 @@ GOODREADS_HEADER = [
     "Owned Copies",
 ]
 
-SCHEMA = """
+SCHEMA_PROFILES = """
+CREATE TABLE IF NOT EXISTS profiles (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+"""
+
+SCHEMA_LIBRARY = """
 CREATE TABLE IF NOT EXISTS library (
-    book_id INTEGER PRIMARY KEY,
+    profile_id INTEGER NOT NULL,
+    book_id INTEGER NOT NULL,
     title TEXT NOT NULL,
     author TEXT NOT NULL DEFAULT '',
     cover TEXT NOT NULL DEFAULT '',
     status TEXT NOT NULL DEFAULT 'reading'
         CHECK (status IN ('want', 'reading', 'finished')),
     percent REAL NOT NULL DEFAULT 0,
+    page INTEGER,
+    page_total INTEGER,
     rating INTEGER,
     added_at TEXT NOT NULL,
     updated_at TEXT NOT NULL,
-    finished_at TEXT
+    finished_at TEXT,
+    PRIMARY KEY (profile_id, book_id)
 );
-CREATE INDEX IF NOT EXISTS idx_library_status ON library(status);
-CREATE INDEX IF NOT EXISTS idx_library_updated ON library(updated_at);
+"""
+
+SCHEMA_INDEXES = """
+CREATE INDEX IF NOT EXISTS idx_library_profile_status
+    ON library(profile_id, status);
+CREATE INDEX IF NOT EXISTS idx_library_profile_updated
+    ON library(profile_id, updated_at);
 """
 
 
@@ -121,7 +138,7 @@ app.config.update(
     SESSION_COOKIE_SAMESITE="Lax",
     SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "").lower()
     in {"1", "true", "yes"},
-    PERMANENT_SESSION_LIFETIME=timedelta(days=30),
+    PERMANENT_SESSION_LIFETIME=timedelta(days=365),
 )
 app.json.ensure_ascii = False
 app.json.sort_keys = False
@@ -167,10 +184,50 @@ def close_db(_exc: BaseException | None) -> None:
         db.close()
 
 
+def ensure_default_profile(conn: sqlite3.Connection) -> int:
+    row = conn.execute("SELECT id FROM profiles ORDER BY id LIMIT 1").fetchone()
+    if row:
+        return int(row["id"])
+    cursor = conn.execute(
+        "INSERT INTO profiles (name, created_at) VALUES (?, ?)",
+        ("Reader", utcnow()),
+    )
+    return int(cursor.lastrowid)
+
+
 def init_db() -> None:
     ensure_data_dir()
     with sqlite3.connect(DB_PATH) as conn:
-        conn.executescript(SCHEMA)
+        conn.row_factory = sqlite3.Row
+        conn.executescript(SCHEMA_PROFILES)
+        default_profile_id = ensure_default_profile(conn)
+
+        columns = {
+            row["name"] for row in conn.execute("PRAGMA table_info(library)")
+        }
+        if columns and "profile_id" not in columns:
+            conn.executescript("ALTER TABLE library RENAME TO library_legacy;")
+            conn.executescript(SCHEMA_LIBRARY)
+            conn.execute(
+                """
+                INSERT INTO library
+                    (profile_id, book_id, title, author, cover, status, percent,
+                     rating, added_at, updated_at, finished_at)
+                SELECT ?, book_id, title, author, cover, status, percent,
+                       rating, added_at, updated_at, finished_at
+                FROM library_legacy
+                """,
+                (default_profile_id,),
+            )
+            conn.executescript("DROP TABLE library_legacy;")
+        else:
+            conn.executescript(SCHEMA_LIBRARY)
+            if columns and "page" not in columns:
+                conn.execute("ALTER TABLE library ADD COLUMN page INTEGER")
+                conn.execute("ALTER TABLE library ADD COLUMN page_total INTEGER")
+
+        conn.executescript(SCHEMA_INDEXES)
+        conn.commit()
 
 
 _MARC_SUBFIELD_RE = re.compile(r"\s*\$[a-z]\s*")
@@ -189,13 +246,16 @@ def clean_title(value) -> str:
 
 def clean_existing_titles() -> None:
     with sqlite3.connect(DB_PATH) as conn:
-        rows = conn.execute("SELECT book_id, title FROM library").fetchall()
-        for book_id, title in rows:
+        rows = conn.execute(
+            "SELECT profile_id, book_id, title FROM library"
+        ).fetchall()
+        for profile_id, book_id, title in rows:
             cleaned = clean_title(title)
             if cleaned != title:
                 conn.execute(
-                    "UPDATE library SET title = ? WHERE book_id = ?",
-                    (cleaned, book_id),
+                    "UPDATE library SET title = ? "
+                    "WHERE profile_id = ? AND book_id = ?",
+                    (cleaned, profile_id, book_id),
                 )
         conn.commit()
 
@@ -214,19 +274,65 @@ def safe_next(target: str | None) -> str:
     return url_for("index")
 
 
+def get_current_profile():
+    cached = g.get("current_profile")
+    if cached is not None:
+        return cached
+
+    db = get_db()
+    row = None
+    selected = session.get("profile_id")
+    if selected is not None:
+        row = db.execute(
+            "SELECT * FROM profiles WHERE id = ?", (selected,)
+        ).fetchone()
+    if row is None:
+        row = db.execute("SELECT * FROM profiles ORDER BY id LIMIT 1").fetchone()
+        if row is not None:
+            session["profile_id"] = row["id"]
+            session.permanent = True
+    g.current_profile = row
+    return row
+
+
+def active_profile_id() -> int:
+    profile = get_current_profile()
+    return int(profile["id"]) if profile is not None else 1
+
+
+def profile_url(target: str, profile_id: int) -> str:
+    separator = "&" if "?" in target else "?"
+    return f"{target}{separator}profile={profile_id}"
+
+
 @app.context_processor
 def inject_globals() -> dict:
+    profile = get_current_profile()
     count = 0
-    if not APP_PASSWORD or session.get("auth"):
+    if profile is not None and (not APP_PASSWORD or session.get("auth")):
         try:
-            row = get_db().execute("SELECT COUNT(*) AS n FROM library").fetchone()
+            row = get_db().execute(
+                "SELECT COUNT(*) AS n FROM library WHERE profile_id = ?",
+                (profile["id"],),
+            ).fetchone()
             count = row["n"] if row else 0
         except sqlite3.Error:
             pass
+
+    profile_data = None
+    if profile is not None:
+        profile_data = {
+            "id": int(profile["id"]),
+            "name": profile["name"],
+            "initial": (profile["name"] or "?")[:1].upper(),
+            "hue": cover_hue(profile["name"]),
+        }
+
     return {
         "auth_enabled": bool(APP_PASSWORD),
         "library_count": count,
         "cover_hue": cover_hue,
+        "current_profile": profile_data,
     }
 
 
@@ -534,6 +640,8 @@ def row_to_dict(row: sqlite3.Row) -> dict:
         "status": row["status"],
         "status_label": STATUS_LABELS.get(row["status"], row["status"]),
         "percent": round(row["percent"], 1),
+        "page": row["page"],
+        "page_total": row["page_total"],
         "rating": row["rating"],
         "added_at": row["added_at"],
         "updated_at": row["updated_at"],
@@ -572,18 +680,34 @@ def clamp_rating(value) -> int | None:
     return rating if 1 <= rating <= 5 else None
 
 
+def clamp_page(value, maximum: int | None = None) -> int | None:
+    try:
+        page = int(value)
+    except (TypeError, ValueError):
+        return None
+    if page < 1:
+        return None
+    if maximum is not None and page > maximum:
+        return maximum
+    return page
+
+
 @app.get("/api/library")
 def api_library():
     db = get_db()
+    profile_id = active_profile_id()
     requested = request.args.get("status", "")
     if requested in VALID_STATUSES:
         rows = db.execute(
-            "SELECT * FROM library WHERE status = ? ORDER BY updated_at DESC",
-            (requested,),
+            "SELECT * FROM library WHERE profile_id = ? AND status = ? "
+            "ORDER BY updated_at DESC",
+            (profile_id, requested),
         ).fetchall()
     else:
         rows = db.execute(
-            "SELECT * FROM library ORDER BY updated_at DESC"
+            "SELECT * FROM library WHERE profile_id = ? "
+            "ORDER BY updated_at DESC",
+            (profile_id,),
         ).fetchall()
     books = [row_to_dict(row) for row in rows]
     return jsonify({"count": len(books), "books": books})
@@ -592,7 +716,8 @@ def api_library():
 @app.get("/api/library/<int:book_id>")
 def api_library_get(book_id: int):
     row = get_db().execute(
-        "SELECT * FROM library WHERE book_id = ?", (book_id,)
+        "SELECT * FROM library WHERE profile_id = ? AND book_id = ?",
+        (active_profile_id(), book_id),
     ).fetchone()
     if row is None:
         return jsonify({"error": "This book is not in your library."}), 404
@@ -606,8 +731,10 @@ def api_library_upsert(book_id: int):
         return jsonify({"error": "Expected a JSON object."}), 400
 
     db = get_db()
+    profile_id = active_profile_id()
     row = db.execute(
-        "SELECT * FROM library WHERE book_id = ?", (book_id,)
+        "SELECT * FROM library WHERE profile_id = ? AND book_id = ?",
+        (profile_id, book_id),
     ).fetchone()
     now = utcnow()
 
@@ -621,6 +748,8 @@ def api_library_upsert(book_id: int):
             "cover": clean_url(data.get("cover")),
             "status": "reading",
             "percent": 0.0,
+            "page": None,
+            "page_total": None,
             "rating": None,
             "added_at": now,
             "finished_at": None,
@@ -632,6 +761,8 @@ def api_library_upsert(book_id: int):
             "cover": row["cover"],
             "status": row["status"],
             "percent": row["percent"],
+            "page": row["page"],
+            "page_total": row["page_total"],
             "rating": row["rating"],
             "added_at": row["added_at"],
             "finished_at": row["finished_at"],
@@ -657,6 +788,12 @@ def api_library_upsert(book_id: int):
         current["percent"] = clamp_percent(data.get("percent"))
     if "rating" in data:
         current["rating"] = clamp_rating(data.get("rating"))
+    if "page_total" in data:
+        current["page_total"] = clamp_page(data.get("page_total"))
+    if "page" in data:
+        current["page"] = clamp_page(data.get("page"), current["page_total"])
+    if current["page"] is not None and current["page_total"] is not None:
+        current["page"] = min(current["page"], current["page_total"])
 
     if current["status"] == "finished":
         current["percent"] = 100.0
@@ -673,17 +810,20 @@ def api_library_upsert(book_id: int):
         db.execute(
             """
             INSERT INTO library
-                (book_id, title, author, cover, status, percent, rating,
-                 added_at, updated_at, finished_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                (profile_id, book_id, title, author, cover, status, percent,
+                 page, page_total, rating, added_at, updated_at, finished_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
+                profile_id,
                 book_id,
                 current["title"],
                 current["author"],
                 current["cover"],
                 current["status"],
                 current["percent"],
+                current["page"],
+                current["page_total"],
                 current["rating"],
                 current["added_at"],
                 now,
@@ -695,8 +835,9 @@ def api_library_upsert(book_id: int):
             """
             UPDATE library
             SET title = ?, author = ?, cover = ?, status = ?, percent = ?,
-                rating = ?, updated_at = ?, finished_at = ?
-            WHERE book_id = ?
+                page = ?, page_total = ?, rating = ?, updated_at = ?,
+                finished_at = ?
+            WHERE profile_id = ? AND book_id = ?
             """,
             (
                 current["title"],
@@ -704,16 +845,20 @@ def api_library_upsert(book_id: int):
                 current["cover"],
                 current["status"],
                 current["percent"],
+                current["page"],
+                current["page_total"],
                 current["rating"],
                 now,
                 current["finished_at"],
+                profile_id,
                 book_id,
             ),
         )
     db.commit()
 
     saved = db.execute(
-        "SELECT * FROM library WHERE book_id = ?", (book_id,)
+        "SELECT * FROM library WHERE profile_id = ? AND book_id = ?",
+        (profile_id, book_id),
     ).fetchone()
     return jsonify({"book": row_to_dict(saved)})
 
@@ -721,7 +866,10 @@ def api_library_upsert(book_id: int):
 @app.delete("/api/library/<int:book_id>")
 def api_library_delete(book_id: int):
     db = get_db()
-    db.execute("DELETE FROM library WHERE book_id = ?", (book_id,))
+    db.execute(
+        "DELETE FROM library WHERE profile_id = ? AND book_id = ?",
+        (active_profile_id(), book_id),
+    )
     db.commit()
     return "", 204
 
@@ -729,7 +877,9 @@ def api_library_delete(book_id: int):
 @app.get("/library/export.csv")
 def export_library():
     rows = get_db().execute(
-        "SELECT * FROM library ORDER BY updated_at DESC"
+        "SELECT * FROM library WHERE profile_id = ? "
+        "ORDER BY updated_at DESC",
+        (active_profile_id(),),
     ).fetchall()
     output = io.StringIO()
     writer = csv.writer(output)
@@ -811,10 +961,68 @@ def offline_reader():
     return response
 
 
+@app.get("/profiles")
+def profiles_page():
+    rows = get_db().execute(
+        """
+        SELECT p.id, p.name, p.created_at, COUNT(l.book_id) AS book_count
+        FROM profiles p
+        LEFT JOIN library l ON l.profile_id = p.id
+        GROUP BY p.id
+        ORDER BY p.id
+        """
+    ).fetchall()
+    profiles = [dict(row) for row in rows]
+    return render_template(
+        "profiles.html",
+        profiles=profiles,
+        current_profile_id=active_profile_id(),
+        next=safe_next(request.args.get("next")),
+    )
+
+
+@app.post("/profiles")
+def create_profile():
+    name = clean_text(request.form.get("name"), 40)
+    target = safe_next(request.form.get("next"))
+    if not name:
+        return redirect(url_for("profiles_page"))
+
+    db = get_db()
+    total = db.execute("SELECT COUNT(*) AS n FROM profiles").fetchone()["n"]
+    if total >= 20:
+        return redirect(url_for("profiles_page"))
+
+    cursor = db.execute(
+        "INSERT INTO profiles (name, created_at) VALUES (?, ?)",
+        (name, utcnow()),
+    )
+    db.commit()
+    profile_id = int(cursor.lastrowid)
+    session["profile_id"] = profile_id
+    session.permanent = True
+    return redirect(profile_url(target, profile_id))
+
+
+@app.post("/profiles/<int:profile_id>/select")
+def select_profile(profile_id: int):
+    row = get_db().execute(
+        "SELECT id FROM profiles WHERE id = ?", (profile_id,)
+    ).fetchone()
+    target = safe_next(request.form.get("next"))
+    if row is None:
+        return redirect(url_for("profiles_page"))
+    session["profile_id"] = profile_id
+    session.permanent = True
+    return redirect(profile_url(target, profile_id))
+
+
 @app.get("/library")
 def library():
     rows = get_db().execute(
-        "SELECT * FROM library ORDER BY updated_at DESC"
+        "SELECT * FROM library WHERE profile_id = ? "
+        "ORDER BY updated_at DESC",
+        (active_profile_id(),),
     ).fetchall()
     books = [dict(row) for row in rows]
     counts = {"all": len(books), "want": 0, "reading": 0, "finished": 0}
@@ -828,7 +1036,8 @@ def library():
 @app.get("/read/<int:book_id>")
 def read(book_id: int):
     row = get_db().execute(
-        "SELECT * FROM library WHERE book_id = ?", (book_id,)
+        "SELECT * FROM library WHERE profile_id = ? AND book_id = ?",
+        (active_profile_id(), book_id),
     ).fetchone()
     meta = load_cached_meta(book_id) or {}
     title = (row["title"] if row else "") or meta.get("title") or f"Book #{book_id}"

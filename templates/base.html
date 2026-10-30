@@ -14,6 +14,7 @@
   <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
   <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/apple-touch-icon.png') }}">
   <link rel="manifest" href="{{ url_for('manifest') }}">
+  {% block profile_meta %}{% if current_profile %}<meta name="shelf-profile-id" content="{{ current_profile.id }}">{% endif %}{% endblock %}
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   {% block head %}{% endblock %}
 </head>
@@ -28,6 +29,12 @@
         Shelf
       </a>
       <nav class="site-nav" aria-label="Main">
+        {% if current_profile %}
+        <a class="profile-chip" href="{{ url_for('profiles_page', next=request.path) }}" title="Switch profile">
+          <span class="profile-avatar" style="--hue: {{ current_profile.hue }}">{{ current_profile.initial }}</span>
+          <span class="profile-name">{{ current_profile.name }}</span>
+        </a>
+        {% endif %}
         <button type="button" class="install-btn" id="install-btn" hidden>Install app</button>
         <a href="{{ url_for('library') }}">My library<span class="nav-count" id="nav-library-count"{% if not library_count %} hidden{% endif %}>{{ library_count }}</span></a>
         {% if auth_enabled %}

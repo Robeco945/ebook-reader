@@ -30,6 +30,7 @@
   let saveTimer = null;
   let metricsMax = 0;
   let pageTotal = 1;
+  let currentPage = 1;
   let lastPageLabel = "";
   let progressFrame = 0;
   let fontPx = parseInt(window.localStorage.getItem(FONT_KEY) || "19", 10);
@@ -75,6 +76,7 @@
       pageTotal,
       Math.max(1, Math.round(ratio * (pageTotal - 1)) + 1)
     );
+    currentPage = page;
     const label = `Page ${page} / ${pageTotal}`;
     if (label !== lastPageLabel) {
       pageElement.textContent = label;
@@ -97,13 +99,16 @@
       overrides.status !== undefined ? overrides.status : status;
     if (!nextStatus) nextStatus = "reading";
     if (nextStatus !== "finished" && value >= 99.5) nextStatus = "finished";
+    const finished = nextStatus === "finished";
     return {
       id: data.id,
       title: overrides.title || data.title,
       author: overrides.author || data.author,
       cover: overrides.cover || data.cover,
-      percent: nextStatus === "finished" ? 100 : value,
+      percent: finished ? 100 : value,
       status: nextStatus,
+      page: finished ? pageTotal : currentPage,
+      page_total: pageTotal,
       updatedAt: Date.now(),
       pending: overrides.pending !== false,
     };
@@ -149,6 +154,8 @@
           author: data.author,
           cover: data.cover,
           percent: roundedPercent(),
+          page: currentPage,
+          page_total: pageTotal,
         }),
       });
       if (response && response.book) {
@@ -160,6 +167,8 @@
               ...local,
               percent: response.book.percent,
               status: response.book.status,
+              page: response.book.page,
+              page_total: response.book.page_total,
               pending: false,
               updatedAt: Date.now(),
             });
@@ -195,6 +204,8 @@
           author: data.author,
           cover: data.cover,
           percent: roundedPercent(),
+          page: currentPage,
+          page_total: pageTotal,
         }),
       });
     } catch (_error) {
@@ -384,6 +395,8 @@
           author: data.author,
           cover: data.cover,
           status: "finished",
+          page: pageTotal,
+          page_total: pageTotal,
         }),
       });
       status = response.book.status;

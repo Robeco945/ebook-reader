@@ -170,7 +170,11 @@
 
       const label = document.createElement("p");
       label.className = "continue-progress";
-      label.textContent = `${Math.round(book.percent)}% read`;
+      const pageLabel =
+        book.page && book.page_total
+          ? `Page ${book.page} / ${book.page_total} · `
+          : "";
+      label.textContent = `${pageLabel}${Math.round(book.percent)}% read`;
 
       info.append(title, author, track, label);
       link.appendChild(info);

@@ -1,4 +1,4 @@
-const CACHE_VERSION = "shelf-static-v5";
+const CACHE_VERSION = "shelf-static-v6";
 const IMAGE_CACHE = "shelf-images-v1";
 const OFFLINE_URL = "/static/offline.html";
 const PRECACHE = [

@@ -117,6 +117,23 @@ window.Shelf = (() => {
     });
   }
 
+  function cleanProfileQuery() {
+    try {
+      const url = new URL(window.location.href);
+      if (!url.searchParams.has("profile")) return;
+      url.searchParams.delete("profile");
+      const query = url.searchParams.toString();
+      window.history.replaceState(
+        null,
+        "",
+        url.pathname + (query ? `?${query}` : "") + url.hash
+      );
+    } catch (_error) {
+      // ignore malformed URLs
+    }
+  }
+
+  cleanProfileQuery();
   setupPwa();
   setupOfflineSync();
 

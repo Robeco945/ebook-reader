@@ -100,9 +100,17 @@
       const progressLabel = card.querySelector(".download-progress");
       const saved = progressById.get(book.id);
       if (saved && saved.status === "finished") {
-        progressLabel.textContent = "Finished";
+        progressLabel.textContent = saved.page_total
+          ? `Finished · ${saved.page_total} pages`
+          : "Finished";
       } else if (saved) {
-        progressLabel.textContent = `${Math.round(saved.percent || 0)}% read`;
+        const pageLabel =
+          saved.page && saved.page_total
+            ? `Page ${saved.page} / ${saved.page_total} · `
+            : "";
+        progressLabel.textContent = `${pageLabel}${Math.round(
+          saved.percent || 0
+        )}% read`;
       } else {
         progressLabel.textContent = "Not started";
       }

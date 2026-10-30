@@ -9,7 +9,8 @@ Built with Flask and SQLite, no build step, no JavaScript framework. Catalog met
 - Popular books, title/author search, language filter
 - Responsive reader for desktop and phone with adjustable text size and a live page counter
 - Reading progress saved automatically and resumed on any device
-- Mini library with Want to read / Reading / Finished shelves and optional 1–5 star ratings
+- Multiple profiles with separate libraries, progress and downloads — no profile passwords
+- Mini library with Want to read / Reading / Finished shelves, page position, percentage and optional 1–5 star ratings
 - "Continue reading" shelf on the home page
 - Goodreads-compatible CSV export of your library
 - Optional single shared password for semi-public access
@@ -131,9 +132,15 @@ The service worker caches the app shell so repeat loads are instant. Icons and t
 In the reader, tap the download icon to store the book on that device (IndexedDB). Downloaded books appear under **My library → Downloads** and open in the offline reader. When the server is unreachable, the installed app opens the Downloads page instead of a dead end.
 
 - Progress made offline is stored locally and queued; it syncs automatically the next time the app loads with the server reachable, or when the phone reconnects.
-- Downloads are per-device and per-browser. Clearing site data or uninstalling the PWA removes them.
+- Downloads are per-device, per-browser and per-profile. Clearing site data or uninstalling the PWA removes them.
 - Removing a download only removes the local copy; the server-side library entry and progress remain.
 - Offline downloads require HTTPS (or `localhost`), same as the service worker.
+
+### Profiles
+
+Use the profile chip in the header (or go to `/profiles`) to create and switch profiles. Each profile has its own library, progress, ratings and per-device offline downloads. Profiles require no password; they are convenience shelves, not a security boundary. If the server is reachable by other people, set `APP_PASSWORD` for the whole site.
+
+Existing data is migrated to a default **Reader** profile. The library shows the last saved page position along with the percentage. Page numbers depend on the device's screen size and reader font size, so they reflect the device that last saved progress; the percentage is the consistent measure across devices.
 
 ### Trying it on your phone
 
