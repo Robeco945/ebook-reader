@@ -19,6 +19,8 @@
   let loaded = false;
   let userScrolled = false;
   let saveTimer = null;
+  let metricsMax = 0;
+  let progressFrame = 0;
   let fontPx = parseInt(window.localStorage.getItem(FONT_KEY) || "19", 10);
 
   if (!Number.isFinite(fontPx)) fontPx = 19;
@@ -41,22 +43,26 @@
     }
   }
 
-  function scrollMetrics() {
-    const documentElement = document.documentElement;
-    return {
-      max: documentElement.scrollHeight - window.innerHeight,
-      top: window.scrollY || documentElement.scrollTop || 0,
-    };
+  function measureDocument() {
+    metricsMax = Math.max(
+      0,
+      document.documentElement.scrollHeight - window.innerHeight
+    );
+    scheduleProgressRender();
   }
 
   function currentPercent() {
-    const { max, top } = scrollMetrics();
-    if (max <= 0) return status === "finished" ? 100 : 0;
-    return Math.min(100, Math.max(0, (top / max) * 100));
+    if (metricsMax <= 0) return status === "finished" ? 100 : 0;
+    return Math.min(100, Math.max(0, (window.scrollY / metricsMax) * 100));
   }
 
-  function updateProgressUI() {
-    progressFill.style.width = `${currentPercent()}%`;
+  function renderProgress() {
+    progressFrame = 0;
+    progressFill.style.transform = `scaleX(${currentPercent() / 100})`;
+  }
+
+  function scheduleProgressRender() {
+    if (!progressFrame) progressFrame = requestAnimationFrame(renderProgress);
   }
 
   function roundedPercent() {
@@ -87,7 +93,6 @@
 
   function scheduleSave() {
     if (!loaded) return;
-    updateProgressUI();
     clearTimeout(saveTimer);
     saveTimer = setTimeout(saveProgress, 1200);
   }
@@ -112,9 +117,8 @@
   }
 
   function restoreScroll() {
-    const { max } = scrollMetrics();
-    if (max <= 0) return;
-    window.scrollTo(0, Math.round(max * (percent / 100)));
+    if (metricsMax <= 0) return;
+    window.scrollTo(0, Math.round(metricsMax * (percent / 100)));
   }
 
   function waitForImages(root) {
@@ -139,10 +143,10 @@
     const ratio = currentPercent() / 100;
     fontPx += delta;
     applyFont();
-    updateProgressUI();
     window.requestAnimationFrame(() => {
-      const { max } = scrollMetrics();
-      if (max > 0) window.scrollTo(0, Math.round(max * ratio));
+      measureDocument();
+      if (metricsMax > 0) window.scrollTo(0, Math.round(metricsMax * ratio));
+      scheduleProgressRender();
     });
   }
 
@@ -155,7 +159,17 @@
   window.addEventListener(
     "scroll",
     () => {
-      if (loaded) scheduleSave();
+      if (!loaded) return;
+      scheduleProgressRender();
+      scheduleSave();
+    },
+    { passive: true }
+  );
+
+  window.addEventListener(
+    "resize",
+    () => {
+      if (loaded) measureDocument();
     },
     { passive: true }
   );
@@ -190,7 +204,7 @@
       });
       status = response.book.status;
       setStatusUI();
-      progressFill.style.width = "100%";
+      progressFill.style.transform = "scaleX(1)";
       window.scrollTo({
         top: document.documentElement.scrollHeight,
         behavior: "smooth",
@@ -249,6 +263,13 @@
       if (statusElement) statusElement.remove();
       loaded = true;
 
+      if ("ResizeObserver" in window) {
+        const observer = new ResizeObserver(() => {
+          if (loaded) measureDocument();
+        });
+        observer.observe(article);
+      }
+
       if (!status || status === "want") {
         try {
           const response = await Shelf.api(`/api/library/${data.id}`, {
@@ -270,9 +291,10 @@
       }
 
       window.requestAnimationFrame(() => {
+        measureDocument();
         restoreScroll();
-        updateProgressUI();
         waitForImages(article).then(() => {
+          measureDocument();
           if (!userScrolled) restoreScroll();
         });
       });

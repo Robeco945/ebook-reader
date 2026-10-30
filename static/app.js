@@ -60,5 +60,52 @@ window.Shelf = (() => {
     toastTimer = setTimeout(() => element.classList.remove("visible"), 2600);
   }
 
+  function setupPwa() {
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch((error) => {
+          console.warn("Service worker registration failed", error);
+        });
+      });
+    }
+
+    const installButton = document.getElementById("install-btn");
+    if (!installButton) return;
+
+    let deferredPrompt = null;
+    const standalone =
+      window.matchMedia("(display-mode: standalone)").matches ||
+      window.navigator.standalone === true;
+    if (standalone) {
+      installButton.hidden = true;
+      return;
+    }
+
+    window.addEventListener("beforeinstallprompt", (event) => {
+      event.preventDefault();
+      deferredPrompt = event;
+      installButton.hidden = false;
+    });
+
+    installButton.addEventListener("click", async () => {
+      if (!deferredPrompt) return;
+      installButton.hidden = true;
+      deferredPrompt.prompt();
+      try {
+        await deferredPrompt.userChoice;
+      } catch (_error) {
+        // the prompt can be dismissed
+      }
+      deferredPrompt = null;
+    });
+
+    window.addEventListener("appinstalled", () => {
+      installButton.hidden = true;
+      deferredPrompt = null;
+    });
+  }
+
+  setupPwa();
+
   return { api, hue, toast, redirectToLogin };
 })();

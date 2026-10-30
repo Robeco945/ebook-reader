@@ -14,6 +14,7 @@ Built with Flask and SQLite, no build step, no JavaScript framework. Catalog met
 - Goodreads-compatible CSV export of your library
 - Optional single shared password for semi-public access
 - Server-side cache of downloaded book text so re-reads are fast
+- Installable PWA with an app icon, standalone display and offline fallback
 
 ## Requirements
 
@@ -110,8 +111,19 @@ sudo systemctl status shelf
 
 - **Same Wi-Fi:** `http://<linux-laptop-ip>:8000` (for example `http://192.168.1.20:8000`). Allow port 8000 in the firewall if needed.
 - **Anywhere (recommended):** install [Tailscale](https://tailscale.com) on the Linux laptop and your phone/laptops, then open `http://<tailscale-ip>:8000`. Tailscale keeps it private to your devices without exposing it to the internet.
-- **HTTPS on Tailscale:** `tailscale serve --bg https / http://127.0.0.1:8000`, then use the HTTPS URL and set `COOKIE_SECURE=1` in `/etc/shelf.env`.
+- **HTTPS on Tailscale:** `tailscale serve --bg 8000`, then use the HTTPS URL it prints and set `COOKIE_SECURE=1` in `/etc/shelf.env`. This is required if you want to install the Android PWA.
 - **Public internet:** put Caddy or nginx in front with HTTPS, set `COOKIE_SECURE=1`, and keep `APP_PASSWORD` enabled.
+
+### Installing on Android (PWA)
+
+Shelf is a Progressive Web App, so it installs from Chrome without a separate APK:
+
+1. Serve the site over **HTTPS** (Tailscale Serve or Caddy; service workers do not run on plain HTTP except `localhost`).
+2. Open the site in Chrome on the phone.
+3. Tap the **Install app** button that appears in the header, or use Chrome's menu → **Add to Home screen**.
+4. Launch Shelf from the home screen; it opens standalone without browser chrome.
+
+The service worker caches the app shell so repeat loads are instant and shows an offline page if the server is unreachable. Book text and progress still require a connection to your server. Icons and the web manifest live in `static/` and `static/icons/`; bump `CACHE_VERSION` in `static/sw.js` after changing cached static files so installed clients pick up the new version.
 
 ### Data and backups
 

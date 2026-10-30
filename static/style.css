@@ -78,6 +78,11 @@ select {
 
 button {
   cursor: pointer;
+  touch-action: manipulation;
+}
+
+a {
+  -webkit-tap-highlight-color: transparent;
 }
 
 :focus-visible {
@@ -100,8 +105,6 @@ button {
   z-index: 20;
   border-bottom: 1px solid var(--border);
   background: var(--bg);
-  background: color-mix(in srgb, var(--bg) 86%, transparent);
-  backdrop-filter: blur(12px);
 }
 
 .header-inner {
@@ -110,6 +113,7 @@ button {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+  padding-top: env(safe-area-inset-top);
 }
 
 .brand {
@@ -136,8 +140,23 @@ button {
 .site-nav {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 18px;
   font-size: 0.94rem;
+}
+
+.install-btn {
+  padding: 5px 12px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-weight: 500;
+  touch-action: manipulation;
+}
+
+.install-btn:hover {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
 
 .nav-count {
@@ -285,6 +304,7 @@ button {
   gap: 14px;
   overflow-x: auto;
   padding: 3px 3px 10px;
+  overscroll-behavior-x: contain;
   scrollbar-width: thin;
   -webkit-overflow-scrolling: touch;
 }
@@ -800,11 +820,11 @@ button {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 20px;
+  padding: calc(10px + env(safe-area-inset-top))
+    calc(20px + env(safe-area-inset-right)) 10px
+    calc(20px + env(safe-area-inset-left));
   border-bottom: 1px solid var(--border);
   background: var(--bg);
-  background: color-mix(in srgb, var(--bg) 92%, transparent);
-  backdrop-filter: blur(12px);
 }
 
 .reader-back {
@@ -888,14 +908,16 @@ button {
 
 .reader-progress span {
   display: block;
-  width: 0;
+  width: 100%;
   height: 100%;
   background: var(--accent);
-  transition: width 0.1s linear;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  will-change: transform;
 }
 
 .reader-main {
-  padding: 34px 20px 80px;
+  padding: 34px 20px calc(80px + env(safe-area-inset-bottom));
 }
 
 .book-content {
@@ -1034,6 +1056,12 @@ button {
   color: var(--muted);
   font-size: 0.78rem;
   text-align: center;
+}
+
+@media (display-mode: standalone) {
+  body {
+    overscroll-behavior-y: contain;
+  }
 }
 
 @media (max-width: 640px) {

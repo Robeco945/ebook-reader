@@ -2,12 +2,18 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{% block title %}Shelf{% endblock %}</title>
   <meta name="description" content="A simple reader for Project Gutenberg ebooks with reading progress.">
   <meta name="theme-color" content="#f6f2ea" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#14130f" media="(prefers-color-scheme: dark)">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Shelf">
   <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/apple-touch-icon.png') }}">
+  <link rel="manifest" href="{{ url_for('manifest') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   {% block head %}{% endblock %}
 </head>
@@ -22,6 +28,7 @@
         Shelf
       </a>
       <nav class="site-nav" aria-label="Main">
+        <button type="button" class="install-btn" id="install-btn" hidden>Install app</button>
         <a href="{{ url_for('library') }}">My library<span class="nav-count" id="nav-library-count"{% if not library_count %} hidden{% endif %}>{{ library_count }}</span></a>
         {% if auth_enabled %}
         <a href="{{ url_for('logout') }}">Log out</a>

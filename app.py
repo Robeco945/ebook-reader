@@ -23,6 +23,7 @@ from flask import (
     redirect,
     render_template,
     request,
+    send_from_directory,
     session,
     url_for,
 )
@@ -251,7 +252,7 @@ def check_auth():
     if not APP_PASSWORD:
         return None
     endpoint = request.endpoint or ""
-    if endpoint in {"login", "static"}:
+    if endpoint in {"login", "static", "manifest", "service_worker"}:
         return None
     if session.get("auth"):
         return None
@@ -457,6 +458,7 @@ _URL_ATTR_RE = re.compile(
 )
 _FORM_TAG_RE = re.compile(r"</?form\b[^>]*>", re.I)
 _BODY_TAG_RE = re.compile(r"</?(?:html|body)\b[^>]*>", re.I)
+_IMG_TAG_RE = re.compile(r"<img\b(?![^>]*\bdecoding=)", re.I)
 
 
 def sanitize_html(raw: str, base_url: str) -> str:
@@ -473,6 +475,7 @@ def sanitize_html(raw: str, base_url: str) -> str:
     body = _JS_URL_RE.sub("", body)
     body = _FORM_TAG_RE.sub("", body)
     body = _BODY_TAG_RE.sub("", body)
+    body = _IMG_TAG_RE.sub('<img decoding="async"', body)
 
     def resolve_url(match: re.Match) -> str:
         attr, quote, value = match.group(1), match.group(2), match.group(3).strip()
@@ -506,6 +509,12 @@ def decode_response(response: requests.Response) -> str:
         except (LookupError, UnicodeDecodeError):
             continue
     return response.content.decode("utf-8", "replace")
+
+
+def book_content_response(book: dict, content: str) -> Response:
+    response = jsonify({"book": book, "html": content})
+    response.headers["Cache-Control"] = "private, max-age=3600"
+    return response
 
 
 def row_to_dict(row: sqlite3.Row) -> dict:
@@ -754,6 +763,27 @@ def export_library():
     )
 
 
+@app.get("/manifest.webmanifest")
+def manifest():
+    response = send_from_directory(
+        app.static_folder,
+        "manifest.webmanifest",
+        mimetype="application/manifest+json",
+    )
+    response.headers["Cache-Control"] = "no-cache"
+    return response
+
+
+@app.get("/sw.js")
+def service_worker():
+    response = send_from_directory(
+        app.static_folder, "sw.js", mimetype="text/javascript"
+    )
+    response.headers["Cache-Control"] = "no-cache"
+    response.headers["Service-Worker-Allowed"] = "/"
+    return response
+
+
 @app.get("/")
 def index():
     return render_template("index.html")
@@ -805,11 +835,8 @@ def api_book_content(book_id: int):
         except OSError:
             pass
         else:
-            return jsonify(
-                {
-                    "book": load_cached_meta(book_id) or {"id": book_id},
-                    "html": content,
-                }
+            return book_content_response(
+                load_cached_meta(book_id) or {"id": book_id}, content
             )
 
     try:
@@ -864,7 +891,7 @@ def api_book_content(book_id: int):
         content = f'<pre class="plain-text">{htmllib.escape(raw)}</pre>'
 
     save_cache(cache_file, content)
-    return jsonify({"book": meta, "html": content})
+    return book_content_response(meta, content)
 
 
 @app.errorhandler(404)
