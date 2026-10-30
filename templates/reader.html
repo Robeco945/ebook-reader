@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} — Shelf{% endblock %}
+{% block bodyclass %}reader-page{% endblock %}
+
+{% block content %}
+<header class="reader-bar">
+  <a class="reader-back" href="{{ url_for('library') }}" aria-label="Back to my library">&#8592;</a>
+  <div class="reader-meta">
+    <h1 id="reader-title">{{ title }}</h1>
+    <p id="reader-author">{{ author }}</p>
+  </div>
+  <div class="reader-actions">
+    <button type="button" class="icon-btn" id="font-down" aria-label="Decrease text size" title="Decrease text size">A&#8722;</button>
+    <button type="button" class="icon-btn" id="font-up" aria-label="Increase text size" title="Increase text size">A+</button>
+    <button type="button" class="btn finish-btn" id="finish-btn">Mark finished</button>
+  </div>
+  <div class="reader-progress" aria-hidden="true"><span id="reader-progress-fill"></span></div>
+</header>
+
+<main class="reader-main">
+  <div class="reader-status" id="reader-status">
+    <span class="spinner" aria-hidden="true"></span>
+    <p>Loading book…</p>
+  </div>
+  <article class="book-content" id="book"></article>
+  <footer class="reader-source" id="reader-source-wrap">
+    <a id="reader-source" href="{{ reader.gutenberg_url }}" target="_blank" rel="noopener">Read on Project Gutenberg</a>
+  </footer>
+</main>
+
+<script id="reader-data" type="application/json">{{ reader|tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='reader.js') }}" defer></script>
+{% endblock %}

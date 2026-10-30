@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}My library — Shelf{% endblock %}
+
+{% block content %}
+<main class="container">
+  <div class="page-head">
+    <div>
+      <h1>My library</h1>
+      <p class="page-subtitle">{{ counts.all }} {% if counts.all == 1 %}book{% else %}books{% endif %} · progress saved on this server</p>
+    </div>
+    {% if books %}
+    <a class="btn" href="{{ url_for('export_library') }}">Export CSV</a>
+    {% endif %}
+  </div>
+
+  {% if books %}
+  <nav class="tabs" aria-label="Filter library">
+    <button type="button" class="tab" data-status="all">All <span class="count">{{ counts.all }}</span></button>
+    <button type="button" class="tab" data-status="reading">Reading <span class="count">{{ counts.reading }}</span></button>
+    <button type="button" class="tab" data-status="finished">Finished <span class="count">{{ counts.finished }}</span></button>
+    <button type="button" class="tab" data-status="want">Want to read <span class="count">{{ counts.want }}</span></button>
+  </nav>
+  {% endif %}
+
+  <div class="library-grid" id="library-grid">
+    {% for book in books %}
+    <article class="library-card" data-id="{{ book.book_id }}" data-status="{{ book.status }}">
+      <a class="library-cover" href="{{ url_for('read', book_id=book.book_id) }}" aria-label="Read {{ book.title }}">
+        <div class="cover-wrap">
+          <div class="cover-fallback" style="--hue: {{ cover_hue(book.title) }}"><span>{{ book.title[:1]|upper }}</span></div>
+          {% if book.cover %}
+          <img class="cover" src="{{ book.cover }}" alt="" loading="lazy">
+          {% endif %}
+        </div>
+      </a>
+      <div class="library-info">
+        <a class="library-title" href="{{ url_for('read', book_id=book.book_id) }}">{{ book.title }}</a>
+        <div class="library-meta">
+          <span>{{ book.author }}</span>
+          <span class="status-badge">{{ statuses[book.status] }}</span>
+          <span>{{ '%.0f'|format(book.percent) }}% read</span>
+          {% if book.finished_at %}
+          <span>Finished {{ book.finished_at|nicedate }}</span>
+          {% endif %}
+        </div>
+        <div class="progress-track" aria-hidden="true"><span style="width: {{ book.percent }}%"></span></div>
+        <div class="library-controls">
+          <label class="control">
+            <span>Status</span>
+            <select data-action="status" aria-label="Reading status for {{ book.title }}">
+              {% for value, label in statuses.items() %}
+              <option value="{{ value }}"{% if book.status == value %} selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label class="control">
+            <span>Rating</span>
+            <select data-action="rating" aria-label="Rating for {{ book.title }}">
+              <option value="0">No rating</option>
+              {% for star in range(1, 6) %}
+              <option value="{{ star }}"{% if book.rating == star %} selected{% endif %}>{{ star }} star{% if star != 1 %}s{% endif %}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <button type="button" class="remove-btn" data-action="remove">Remove</button>
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+
+  <div class="empty-state{% if books %} empty-filtered{% endif %}" id="library-empty"{% if books %} hidden{% endif %}>
+    {% if books %}No books in this shelf yet.{% else %}Your library is empty. <a href="{{ url_for('index') }}">Find a book in the catalog</a>.{% endif %}
+  </div>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='library.js') }}" defer></script>
+{% endblock %}

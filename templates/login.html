@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block title %}Log in — Shelf{% endblock %}
+
+{% block content %}
+<main class="login-wrap">
+  <form class="login-card" method="post" action="{{ url_for('login') }}">
+    <h1>Welcome back</h1>
+    <p>Enter the shared password to open your shelf.</p>
+    <input type="hidden" name="next" value="{{ next }}">
+    <label class="field">
+      <span>Password</span>
+      <input type="password" name="password" autocomplete="current-password" autofocus required>
+    </label>
+    {% if error %}<p class="form-error">{{ error }}</p>{% endif %}
+    <button class="btn btn-primary" type="submit">Open shelf</button>
+  </form>
+</main>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+
+{% block title %}{{ code }} — Shelf{% endblock %}
+
+{% block content %}
+<main class="container">
+  <section class="empty-state error-page">
+    <p class="error-code">{{ code }}</p>
+    <p>{{ message }}</p>
+    <a class="btn" href="{{ url_for('index') }}">Back to the catalog</a>
+  </section>
+</main>
+{% endblock %}

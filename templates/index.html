@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}Shelf — Find your next read{% endblock %}
+
+{% block content %}
+<main class="container">
+  <section class="hero">
+    <p class="eyebrow">Project Gutenberg · 70,000+ free ebooks</p>
+    <h1>Find your next read.</h1>
+    <form id="search-form" class="search-bar" role="search">
+      <input id="search-input" type="search" name="search" placeholder="Search by title or author…" autocomplete="off" enterkeyhint="search" aria-label="Search books">
+      <select id="language-select" name="language" aria-label="Language">
+        <option value="">All languages</option>
+        <option value="en">English</option>
+        <option value="fr">French</option>
+        <option value="de">German</option>
+        <option value="es">Spanish</option>
+        <option value="it">Italian</option>
+        <option value="pt">Portuguese</option>
+        <option value="nl">Dutch</option>
+      </select>
+      <button class="btn btn-primary" type="submit">Search</button>
+    </form>
+  </section>
+
+  <section id="continue-section" class="section" hidden>
+    <div class="section-head">
+      <h2>Continue reading</h2>
+      <a href="{{ url_for('library') }}">My library</a>
+    </div>
+    <div id="continue-row" class="continue-row"></div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2 id="results-title">Popular now</h2>
+      <span class="count" id="results-count"></span>
+    </div>
+    <div id="results" class="book-grid" aria-live="polite"></div>
+    <div class="load-more-wrap">
+      <button id="load-more" class="btn" type="button" hidden>Load more</button>
+    </div>
+  </section>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='index.js') }}" defer></script>
+{% endblock %}
