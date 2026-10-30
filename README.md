@@ -56,8 +56,10 @@ All configuration is environment variables:
 
 The app is small enough to run on any always-on Linux machine. Two gunicorn workers are plenty for personal use.
 
+The repository is private, so use an SSH key configured on the server (or clone over HTTPS with a personal access token):
+
 ```bash
-git clone https://github.com/Robeco945/ebook-reader.git
+git clone git@github.com:Robeco945/ebook-reader.git
 cd ebook-reader
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
