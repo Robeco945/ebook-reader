@@ -10,12 +10,19 @@
     <h1 id="reader-title">{{ title }}</h1>
     <p class="reader-subline">
       <span id="reader-author">{{ author }}</span>
-      <span class="reader-page" id="reader-page"></span>
+      <span class="reader-page-counter" id="reader-page"></span>
     </p>
   </div>
   <div class="reader-actions">
     <button type="button" class="icon-btn" id="font-down" aria-label="Decrease text size" title="Decrease text size">A&#8722;</button>
     <button type="button" class="icon-btn" id="font-up" aria-label="Increase text size" title="Increase text size">A+</button>
+    <button type="button" class="icon-btn" id="download-btn" aria-label="Download for offline reading" title="Download for offline reading">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 4v11"></path>
+        <path d="m7 10 5 5 5-5"></path>
+        <path d="M5 20h14"></path>
+      </svg>
+    </button>
     <button type="button" class="btn finish-btn" id="finish-btn">Mark finished</button>
   </div>
   <div class="reader-progress" aria-hidden="true"><span id="reader-progress-fill"></span></div>

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Offline reader — Shelf</title>
+  <meta name="theme-color" content="#f6f2ea" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#14130f" media="(prefers-color-scheme: dark)">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="reader-page">
+  <header class="reader-bar">
+    <a class="reader-back" href="/downloads" aria-label="Back to downloads">&#8592;</a>
+    <div class="reader-meta">
+      <h1 id="reader-title">Offline book</h1>
+      <p class="reader-subline">
+        <span id="reader-author"></span>
+        <span class="reader-page-counter" id="reader-page"></span>
+      </p>
+    </div>
+    <div class="reader-actions">
+      <button type="button" class="icon-btn" id="font-down" aria-label="Decrease text size" title="Decrease text size">A&#8722;</button>
+      <button type="button" class="icon-btn" id="font-up" aria-label="Increase text size" title="Increase text size">A+</button>
+      <button type="button" class="btn finish-btn" id="finish-btn">Mark finished</button>
+    </div>
+    <div class="reader-progress" aria-hidden="true"><span id="reader-progress-fill"></span></div>
+  </header>
+
+  <main class="reader-main">
+    <div class="reader-status" id="reader-status">
+      <span class="spinner" aria-hidden="true"></span>
+      <p>Loading offline book…</p>
+    </div>
+    <article class="book-content" id="book"></article>
+    <footer class="reader-source">
+      <a id="reader-source" href="https://www.gutenberg.org" target="_blank" rel="noopener">Read on Project Gutenberg</a>
+    </footer>
+  </main>
+
+  <script id="reader-data" type="application/json">{"offline": true, "id": 0, "title": "", "author": "", "cover": "", "status": null, "percent": 0, "gutenberg_url": "https://www.gutenberg.org"}</script>
+  <script src="/static/offline-db.js" defer></script>
+  <script src="/static/app.js" defer></script>
+  <script src="/static/reader.js" defer></script>
+</body>
+</html>

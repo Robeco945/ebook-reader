@@ -3,6 +3,12 @@
   if (!dataElement) return;
 
   const data = JSON.parse(dataElement.textContent);
+  const offlineMode = Boolean(data.offline);
+  if (offlineMode) {
+    data.id =
+      Number(new URLSearchParams(window.location.search).get("id")) || 0;
+  }
+
   const article = document.getElementById("book");
   const statusElement = document.getElementById("reader-status");
   const titleElement = document.getElementById("reader-title");
@@ -11,12 +17,14 @@
   const sourceElement = document.getElementById("reader-source");
   const progressFill = document.getElementById("reader-progress-fill");
   const finishButton = document.getElementById("finish-btn");
+  const downloadButton = document.getElementById("download-btn");
   const fontDown = document.getElementById("font-down");
   const fontUp = document.getElementById("font-up");
 
   const FONT_KEY = "shelf.reader.font";
-  let status = data.status;
+  let status = data.status || null;
   let percent = Number(data.percent) || 0;
+  let storedHtml = "";
   let loaded = false;
   let userScrolled = false;
   let saveTimer = null;
@@ -82,8 +90,56 @@
     return Math.round(currentPercent() * 10) / 10;
   }
 
+  function buildLocalProgress(overrides = {}) {
+    const value =
+      overrides.percent !== undefined ? overrides.percent : roundedPercent();
+    let nextStatus =
+      overrides.status !== undefined ? overrides.status : status;
+    if (!nextStatus) nextStatus = "reading";
+    if (nextStatus !== "finished" && value >= 99.5) nextStatus = "finished";
+    return {
+      id: data.id,
+      title: overrides.title || data.title,
+      author: overrides.author || data.author,
+      cover: overrides.cover || data.cover,
+      percent: nextStatus === "finished" ? 100 : value,
+      status: nextStatus,
+      updatedAt: Date.now(),
+      pending: overrides.pending !== false,
+    };
+  }
+
+  async function saveLocalProgress(overrides = {}) {
+    if (!window.ShelfOffline || !data.id) return null;
+    try {
+      return await ShelfOffline.saveProgress(buildLocalProgress(overrides));
+    } catch (error) {
+      console.warn("Could not save local progress", error);
+      return null;
+    }
+  }
+
+  async function hydrateLocalProgress() {
+    if (!window.ShelfOffline || !data.id) return;
+    try {
+      const local = await ShelfOffline.getProgress(data.id);
+      if (!local) return;
+      if (offlineMode || local.pending) {
+        const localPercent = Number(local.percent);
+        if (Number.isFinite(localPercent)) percent = localPercent;
+        if (local.status) status = local.status;
+        setStatusUI();
+      }
+    } catch (_error) {
+      // local progress is best effort
+    }
+  }
+
   async function saveProgress() {
     if (!loaded) return;
+    const local = await saveLocalProgress();
+    if (offlineMode || !navigator.onLine) return;
+
     try {
       const response = await Shelf.api(`/api/library/${data.id}`, {
         method: "PUT",
@@ -98,6 +154,19 @@
       if (response && response.book) {
         status = response.book.status;
         setStatusUI();
+        if (window.ShelfOffline && local) {
+          try {
+            await ShelfOffline.saveProgress({
+              ...local,
+              percent: response.book.percent,
+              status: response.book.status,
+              pending: false,
+              updatedAt: Date.now(),
+            });
+          } catch (_error) {
+            // keep the pending entry for a later retry
+          }
+        }
       }
     } catch (error) {
       console.warn("Could not save progress", error);
@@ -112,6 +181,10 @@
 
   function saveOnExit() {
     if (!loaded) return;
+    if (window.ShelfOffline && data.id) {
+      ShelfOffline.saveProgress(buildLocalProgress()).catch(() => {});
+    }
+    if (offlineMode || !navigator.onLine) return;
     try {
       fetch(`/api/library/${data.id}`, {
         method: "PUT",
@@ -152,6 +225,25 @@
     );
   }
 
+  function attachResizeObserver() {
+    if (!("ResizeObserver" in window)) return;
+    const observer = new ResizeObserver(() => {
+      if (loaded) measureDocument();
+    });
+    observer.observe(article);
+  }
+
+  function queueInitialLayout() {
+    window.requestAnimationFrame(() => {
+      measureDocument();
+      restoreScroll();
+      waitForImages(article).then(() => {
+        measureDocument();
+        if (!userScrolled) restoreScroll();
+      });
+    });
+  }
+
   function changeFont(delta) {
     const ratio = currentPercent() / 100;
     fontPx += delta;
@@ -161,6 +253,61 @@
       if (metricsMax > 0) window.scrollTo(0, Math.round(metricsMax * ratio));
       scheduleProgressRender();
     });
+  }
+
+  function setDownloadedUI() {
+    if (!downloadButton) return;
+    downloadButton.classList.add("downloaded");
+    downloadButton.disabled = true;
+    downloadButton.title = "Downloaded — available offline";
+    downloadButton.setAttribute("aria-label", downloadButton.title);
+  }
+
+  async function downloadCurrentBook() {
+    if (
+      !downloadButton ||
+      !storedHtml ||
+      downloadButton.classList.contains("downloaded")
+    ) {
+      return;
+    }
+    if (!window.ShelfOffline) {
+      Shelf.toast("Offline storage is not available in this browser.");
+      return;
+    }
+
+    downloadButton.disabled = true;
+    try {
+      await ShelfOffline.saveBook({
+        id: data.id,
+        title: data.title,
+        author: data.author,
+        cover: data.cover,
+        html: storedHtml,
+        gutenberg_url: sourceElement.href,
+        cachedAt: Date.now(),
+      });
+      await saveLocalProgress({ pending: true });
+      await ShelfOffline.requestPersistence();
+      ShelfOffline.flush().catch(() => {});
+      setDownloadedUI();
+      Shelf.toast("Downloaded — ready for offline reading");
+    } catch (error) {
+      downloadButton.disabled = false;
+      Shelf.toast(error.message || "Could not save this book offline.");
+    }
+  }
+
+  async function setupDownloadButton() {
+    if (!downloadButton || offlineMode) return;
+    downloadButton.addEventListener("click", downloadCurrentBook);
+    if (!window.ShelfOffline) return;
+    try {
+      const existing = await ShelfOffline.getBook(data.id);
+      if (existing) setDownloadedUI();
+    } catch (_error) {
+      // the download button can still try
+    }
   }
 
   applyFont();
@@ -197,6 +344,16 @@
     );
   }
 
+  article.addEventListener(
+    "error",
+    (event) => {
+      if (event.target instanceof HTMLImageElement) {
+        event.target.style.display = "none";
+      }
+    },
+    true
+  );
+
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") saveOnExit();
   });
@@ -204,6 +361,20 @@
 
   finishButton.addEventListener("click", async () => {
     finishButton.disabled = true;
+    const local = await saveLocalProgress({ status: "finished", percent: 100 });
+    status = "finished";
+    setStatusUI();
+    progressFill.style.transform = "scaleX(1)";
+    window.scrollTo({
+      top: document.documentElement.scrollHeight,
+      behavior: "smooth",
+    });
+
+    if (offlineMode || !navigator.onLine) {
+      Shelf.toast("Finished — will sync when online");
+      return;
+    }
+
     try {
       const response = await Shelf.api(`/api/library/${data.id}`, {
         method: "PUT",
@@ -217,15 +388,22 @@
       });
       status = response.book.status;
       setStatusUI();
-      progressFill.style.transform = "scaleX(1)";
-      window.scrollTo({
-        top: document.documentElement.scrollHeight,
-        behavior: "smooth",
-      });
+      if (window.ShelfOffline && local) {
+        try {
+          await ShelfOffline.saveProgress({
+            ...local,
+            status: response.book.status,
+            percent: 100,
+            pending: false,
+            updatedAt: Date.now(),
+          });
+        } catch (_error) {
+          // the pending entry will retry
+        }
+      }
       Shelf.toast("Marked as finished");
-    } catch (error) {
-      setStatusUI();
-      Shelf.toast(error.message || "Could not update this book.");
+    } catch (_error) {
+      Shelf.toast("Finished — will sync when online");
     }
   });
 
@@ -242,12 +420,18 @@
     retry.className = "btn btn-primary";
     retry.textContent = "Try again";
     retry.addEventListener("click", () => window.location.reload());
+
     const link = document.createElement("a");
     link.className = "btn";
-    link.href = data.gutenberg_url;
-    link.target = "_blank";
-    link.rel = "noopener";
-    link.textContent = "Open on Gutenberg";
+    if (offlineMode) {
+      link.href = "/downloads";
+      link.textContent = "Back to downloads";
+    } else {
+      link.href = data.gutenberg_url;
+      link.target = "_blank";
+      link.rel = "noopener";
+      link.textContent = "Open on Gutenberg";
+    }
 
     box.append(text, retry, link);
     statusElement.appendChild(box);
@@ -255,6 +439,38 @@
 
   async function load() {
     try {
+      await hydrateLocalProgress();
+
+      if (offlineMode) {
+        if (!window.ShelfOffline) {
+          throw new Error("Offline storage is not available in this browser.");
+        }
+        if (!data.id) throw new Error("No book was selected.");
+        const book = await ShelfOffline.getBook(data.id).catch(() => null);
+        if (!book) throw new Error("This book is not downloaded on this device.");
+
+        data.title = book.title || "Downloaded book";
+        data.author = book.author || "Unknown author";
+        data.cover = book.cover || "";
+        titleElement.textContent = data.title;
+        authorElement.textContent = data.author;
+        document.title = `${data.title} — Shelf`;
+        if (book.gutenberg_url) sourceElement.href = book.gutenberg_url;
+
+        storedHtml = book.html || "";
+        if (!storedHtml) {
+          throw new Error("The downloaded copy of this book is empty.");
+        }
+
+        article.innerHTML = storedHtml;
+        if (statusElement) statusElement.remove();
+        loaded = true;
+        setStatusUI();
+        attachResizeObserver();
+        queueInitialLayout();
+        return;
+      }
+
       const payload = await Shelf.api(`/api/book/${data.id}/content`);
       const book = payload.book || {};
 
@@ -270,18 +486,14 @@
       if (book.cover) data.cover = book.cover;
       if (book.html_url) sourceElement.href = book.html_url;
 
-      if (!payload.html) throw new Error("This edition appears to be empty.");
+      storedHtml = payload.html || "";
+      if (!storedHtml) throw new Error("This edition appears to be empty.");
 
-      article.innerHTML = payload.html;
+      article.innerHTML = storedHtml;
       if (statusElement) statusElement.remove();
       loaded = true;
-
-      if ("ResizeObserver" in window) {
-        const observer = new ResizeObserver(() => {
-          if (loaded) measureDocument();
-        });
-        observer.observe(article);
-      }
+      setStatusUI();
+      attachResizeObserver();
 
       if (!status || status === "want") {
         try {
@@ -303,14 +515,8 @@
         }
       }
 
-      window.requestAnimationFrame(() => {
-        measureDocument();
-        restoreScroll();
-        waitForImages(article).then(() => {
-          measureDocument();
-          if (!userScrolled) restoreScroll();
-        });
-      });
+      setupDownloadButton();
+      queueInitialLayout();
     } catch (error) {
       showError(error.message || "Could not load this book.");
     }

@@ -217,11 +217,12 @@ def safe_next(target: str | None) -> str:
 @app.context_processor
 def inject_globals() -> dict:
     count = 0
-    try:
-        row = get_db().execute("SELECT COUNT(*) AS n FROM library").fetchone()
-        count = row["n"] if row else 0
-    except sqlite3.Error:
-        pass
+    if not APP_PASSWORD or session.get("auth"):
+        try:
+            row = get_db().execute("SELECT COUNT(*) AS n FROM library").fetchone()
+            count = row["n"] if row else 0
+        except sqlite3.Error:
+            pass
     return {
         "auth_enabled": bool(APP_PASSWORD),
         "library_count": count,
@@ -252,7 +253,14 @@ def check_auth():
     if not APP_PASSWORD:
         return None
     endpoint = request.endpoint or ""
-    if endpoint in {"login", "static", "manifest", "service_worker"}:
+    if endpoint in {
+        "login",
+        "static",
+        "manifest",
+        "service_worker",
+        "downloads",
+        "offline_reader",
+    }:
         return None
     if session.get("auth"):
         return None
@@ -787,6 +795,20 @@ def service_worker():
 @app.get("/")
 def index():
     return render_template("index.html")
+
+
+@app.get("/downloads")
+def downloads():
+    return render_template("downloads.html")
+
+
+@app.get("/offline-reader")
+def offline_reader():
+    response = send_from_directory(
+        app.static_folder, "offline-reader.html", mimetype="text/html"
+    )
+    response.headers["Cache-Control"] = "no-cache"
+    return response
 
 
 @app.get("/library")

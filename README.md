@@ -15,6 +15,7 @@ Built with Flask and SQLite, no build step, no JavaScript framework. Catalog met
 - Optional single shared password for semi-public access
 - Server-side cache of downloaded book text so re-reads are fast
 - Installable PWA with an app icon, standalone display and offline fallback
+- Download books for offline reading; progress made offline syncs when the server is reachable again
 
 ## Requirements
 
@@ -123,7 +124,22 @@ Shelf is a Progressive Web App, so it installs from Chrome without a separate AP
 3. Tap the **Install app** button that appears in the header, or use Chrome's menu → **Add to Home screen**.
 4. Launch Shelf from the home screen; it opens standalone without browser chrome.
 
-The service worker caches the app shell so repeat loads are instant and shows an offline page if the server is unreachable. Book text and progress still require a connection to your server. Icons and the web manifest live in `static/` and `static/icons/`; bump `CACHE_VERSION` in `static/sw.js` after changing cached static files so installed clients pick up the new version.
+The service worker caches the app shell so repeat loads are instant. Icons and the web manifest live in `static/` and `static/icons/`; bump `CACHE_VERSION` in `static/sw.js` after changing cached static files so installed clients pick up the new version.
+
+### Offline reading and progress sync
+
+In the reader, tap the download icon to store the book on that device (IndexedDB). Downloaded books appear under **My library → Downloads** and open in the offline reader. When the server is unreachable, the installed app opens the Downloads page instead of a dead end.
+
+- Progress made offline is stored locally and queued; it syncs automatically the next time the app loads with the server reachable, or when the phone reconnects.
+- Downloads are per-device and per-browser. Clearing site data or uninstalling the PWA removes them.
+- Removing a download only removes the local copy; the server-side library entry and progress remain.
+- Offline downloads require HTTPS (or `localhost`), same as the service worker.
+
+### Trying it on your phone
+
+- **Quick UI check over LAN:** open `http://<server-ip>:8000` on the phone (allow the port in the firewall). PWA install and offline storage require HTTPS, so this is only for checking layout and reading.
+- **Full PWA/offline test:** use Tailscale Serve (`tailscale serve --bg 8000`) and open the printed HTTPS URL, or place the app behind Caddy with HTTPS. Then use Chrome's **Install app**.
+- An installed PWA is tied to the origin it was installed from. Install from the final server URL, not a temporary tunnel.
 
 ### Data and backups
 

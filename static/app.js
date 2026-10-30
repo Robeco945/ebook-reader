@@ -105,7 +105,20 @@ window.Shelf = (() => {
     });
   }
 
+  function setupOfflineSync() {
+    if (!window.ShelfOffline) return;
+    const sync = () => {
+      window.ShelfOffline.flush().catch(() => {});
+    };
+    window.addEventListener("online", sync);
+    window.addEventListener("load", sync);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") sync();
+    });
+  }
+
   setupPwa();
+  setupOfflineSync();
 
   return { api, hue, toast, redirectToLogin };
 })();

@@ -9,9 +9,12 @@
       <h1>My library</h1>
       <p class="page-subtitle">{{ counts.all }} {% if counts.all == 1 %}book{% else %}books{% endif %} · progress saved on this server</p>
     </div>
-    {% if books %}
-    <a class="btn" href="{{ url_for('export_library') }}">Export CSV</a>
-    {% endif %}
+    <div class="head-actions">
+      <a class="btn" href="{{ url_for('downloads') }}">Downloads</a>
+      {% if books %}
+      <a class="btn" href="{{ url_for('export_library') }}">Export CSV</a>
+      {% endif %}
+    </div>
   </div>
 
   {% if books %}

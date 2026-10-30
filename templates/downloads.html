@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}Downloads — Shelf{% endblock %}
+
+{% block content %}
+<main class="container">
+  <div class="page-head">
+    <div>
+      <h1>Downloads</h1>
+      <p class="page-subtitle">Books stored on this device for offline reading · <span id="downloads-count"></span></p>
+    </div>
+    <div class="head-actions">
+      <a class="btn" href="{{ url_for('library') }}">My library</a>
+    </div>
+  </div>
+
+  <div id="offline-banner" class="offline-banner" hidden>
+    You're offline. Downloaded books are still available below.
+  </div>
+
+  <div id="downloads-list" class="library-grid"></div>
+  <div id="downloads-empty" class="empty-state" hidden>
+    No books downloaded yet. Open a book and tap the download icon to keep it on this device.
+  </div>
+</main>
+
+<template id="download-card-template">
+  <article class="library-card download-card">
+    <a class="library-cover download-open" href="/downloads">
+      <div class="cover-wrap">
+        <div class="cover-fallback"><span></span></div>
+        <img class="cover" alt="" loading="lazy">
+      </div>
+    </a>
+    <div class="library-info">
+      <a class="library-title download-open" href="/downloads"></a>
+      <div class="library-meta">
+        <span class="download-author"></span>
+        <span class="status-badge">Offline</span>
+        <span class="download-progress"></span>
+      </div>
+      <div class="library-controls">
+        <a class="btn download-open" href="/downloads">Read offline</a>
+        <button type="button" class="remove-btn download-remove">Remove</button>
+      </div>
+    </div>
+  </article>
+</template>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='downloads.js') }}" defer></script>
+{% endblock %}

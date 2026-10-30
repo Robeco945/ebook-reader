@@ -566,6 +566,22 @@ a {
   padding: 46px 0 18px;
 }
 
+.head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.offline-banner {
+  margin: 0 0 20px;
+  padding: 11px 16px;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  color: var(--text);
+  font-size: 0.85rem;
+}
+
 .page-head h1 {
   margin: 0;
   font-family: Georgia, "Times New Roman", serif;
@@ -873,14 +889,14 @@ a {
   text-overflow: ellipsis;
 }
 
-.reader-page {
+.reader-page-counter {
   flex: 0 0 auto;
   color: var(--muted);
   font-size: 0.72rem;
   font-variant-numeric: tabular-nums;
 }
 
-.reader-page:not(:empty)::before {
+.reader-page-counter:not(:empty)::before {
   content: "·";
   margin-right: 6px;
   opacity: 0.7;
@@ -898,6 +914,9 @@ a {
 }
 
 .icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 34px;
   height: 34px;
   padding: 0;
@@ -910,6 +929,19 @@ a {
 
 .icon-btn:hover {
   border-color: var(--accent);
+}
+
+.icon-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.icon-btn.downloaded {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
+  opacity: 1;
+  cursor: default;
 }
 
 .finish-btn.done {

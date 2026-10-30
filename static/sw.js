@@ -1,11 +1,16 @@
-const CACHE_VERSION = "shelf-static-v3";
+const CACHE_VERSION = "shelf-static-v5";
+const IMAGE_CACHE = "shelf-images-v1";
 const OFFLINE_URL = "/static/offline.html";
 const PRECACHE = [
   "/manifest.webmanifest",
+  "/downloads",
+  "/offline-reader",
   "/static/style.css",
+  "/static/offline-db.js",
   "/static/app.js",
   "/static/index.js",
   "/static/library.js",
+  "/static/downloads.js",
   "/static/reader.js",
   "/static/offline.html",
   "/static/favicon.svg",
@@ -31,7 +36,7 @@ self.addEventListener("activate", (event) => {
       const keys = await caches.keys();
       await Promise.all(
         keys
-          .filter((key) => key !== CACHE_VERSION)
+          .filter((key) => key !== CACHE_VERSION && key !== IMAGE_CACHE)
           .map((key) => caches.delete(key))
       );
       await self.clients.claim();
@@ -44,7 +49,16 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
 
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
+  if (url.origin !== self.location.origin) {
+    if (
+      request.destination === "image" &&
+      (url.hostname === "gutenberg.org" ||
+        url.hostname.endsWith(".gutenberg.org"))
+    ) {
+      event.respondWith(cacheFirstImage(request));
+    }
+    return;
+  }
 
   if (request.mode === "navigate") {
     event.respondWith(networkFirst(request));
@@ -63,12 +77,40 @@ async function networkFirst(request) {
   try {
     return await fetch(request);
   } catch (_error) {
-    const cached = await caches.match(OFFLINE_URL);
-    if (cached) return cached;
+    const cachedNavigation = await caches.match(request, {
+      ignoreSearch: true,
+    });
+    if (cachedNavigation) return cachedNavigation;
+
+    const downloadsPage = await caches.match("/downloads");
+    if (downloadsPage) return downloadsPage;
+
+    const offlinePage = await caches.match(OFFLINE_URL);
+    if (offlinePage) return offlinePage;
+
     return new Response("You are offline.", {
       status: 503,
       headers: { "Content-Type": "text/plain; charset=utf-8" },
     });
+  }
+}
+
+async function cacheFirstImage(request) {
+  const cache = await caches.open(IMAGE_CACHE);
+  const cached = await cache.match(request);
+  if (cached) return cached;
+
+  try {
+    const response = await fetch(request);
+    if (response.type === "opaque" || response.ok) {
+      cache.put(request, response.clone());
+    }
+    return response;
+  } catch (_error) {
+    return new Response(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"></svg>',
+      { headers: { "Content-Type": "image/svg+xml" } }
+    );
   }
 }
 
