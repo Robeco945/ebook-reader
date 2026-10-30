@@ -7,6 +7,7 @@
   const statusElement = document.getElementById("reader-status");
   const titleElement = document.getElementById("reader-title");
   const authorElement = document.getElementById("reader-author");
+  const pageElement = document.getElementById("reader-page");
   const sourceElement = document.getElementById("reader-source");
   const progressFill = document.getElementById("reader-progress-fill");
   const finishButton = document.getElementById("finish-btn");
@@ -20,6 +21,8 @@
   let userScrolled = false;
   let saveTimer = null;
   let metricsMax = 0;
+  let pageTotal = 1;
+  let lastPageLabel = "";
   let progressFrame = 0;
   let fontPx = parseInt(window.localStorage.getItem(FONT_KEY) || "19", 10);
 
@@ -44,10 +47,10 @@
   }
 
   function measureDocument() {
-    metricsMax = Math.max(
-      0,
-      document.documentElement.scrollHeight - window.innerHeight
-    );
+    const height = document.documentElement.scrollHeight;
+    const viewport = Math.max(1, window.innerHeight);
+    metricsMax = Math.max(0, height - viewport);
+    pageTotal = Math.max(1, Math.ceil(height / viewport));
     scheduleProgressRender();
   }
 
@@ -58,7 +61,17 @@
 
   function renderProgress() {
     progressFrame = 0;
-    progressFill.style.transform = `scaleX(${currentPercent() / 100})`;
+    const ratio = currentPercent() / 100;
+    progressFill.style.transform = `scaleX(${ratio})`;
+    const page = Math.min(
+      pageTotal,
+      Math.max(1, Math.round(ratio * (pageTotal - 1)) + 1)
+    );
+    const label = `Page ${page} / ${pageTotal}`;
+    if (label !== lastPageLabel) {
+      pageElement.textContent = label;
+      lastPageLabel = label;
+    }
   }
 
   function scheduleProgressRender() {

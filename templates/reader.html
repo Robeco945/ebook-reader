@@ -8,7 +8,10 @@
   <a class="reader-back" href="{{ url_for('library') }}" aria-label="Back to my library">&#8592;</a>
   <div class="reader-meta">
     <h1 id="reader-title">{{ title }}</h1>
-    <p id="reader-author">{{ author }}</p>
+    <p class="reader-subline">
+      <span id="reader-author">{{ author }}</span>
+      <span class="reader-page" id="reader-page"></span>
+    </p>
   </div>
   <div class="reader-actions">
     <button type="button" class="icon-btn" id="font-down" aria-label="Decrease text size" title="Decrease text size">A&#8722;</button>

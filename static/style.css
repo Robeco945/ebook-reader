@@ -857,12 +857,33 @@ a {
 }
 
 .reader-meta p {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
   margin: 1px 0 0;
   overflow: hidden;
   color: var(--muted);
   font-size: 0.77rem;
-  text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+#reader-author {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.reader-page {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.reader-page:not(:empty)::before {
+  content: "·";
+  margin-right: 6px;
+  opacity: 0.7;
 }
 
 .reader-actions {

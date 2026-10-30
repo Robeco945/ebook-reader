@@ -7,7 +7,7 @@ Built with Flask and SQLite, no build step, no JavaScript framework. Catalog met
 ## Features
 
 - Popular books, title/author search, language filter
-- Responsive reader for desktop and phone with adjustable text size
+- Responsive reader for desktop and phone with adjustable text size and a live page counter
 - Reading progress saved automatically and resumed on any device
 - Mini library with Want to read / Reading / Finished shelves and optional 1–5 star ratings
 - "Continue reading" shelf on the home page
