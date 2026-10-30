@@ -2,12 +2,12 @@
 
 A small, self-hosted web reader for [Project Gutenberg](https://www.gutenberg.org) ebooks. Browse and search a catalog of 70,000+ free books, read them in a clean responsive reader, and keep your reading position and mini library on your own server.
 
-Built with Flask and SQLite, no build step, no JavaScript framework. Catalog metadata and covers come from the [Gutendex](https://gutendex.com) API.
+Built with Flask and SQLite, no build step, no JavaScript framework. Catalog metadata and covers come from the [Gutendex](https://gutendex.com) API, with a fast Project Gutenberg search fallback and a persistent local cache.
 
 ## Features
 
-- Popular books, title/author search, language filter
-- Responsive reader for desktop and phone with adjustable text size and a live page counter
+- Popular books, title/author search, language filter (language filtering applies to Gutendex results)
+- Responsive reader for desktop and phone with adjustable text size and consistent book-style page numbers
 - Reading progress saved automatically and resumed on any device
 - Multiple profiles with separate libraries, progress and downloads — no profile passwords
 - Mini library with Want to read / Reading / Finished shelves, page position, percentage and optional 1–5 star ratings
@@ -140,7 +140,7 @@ In the reader, tap the download icon to store the book on that device (IndexedDB
 
 Use the profile chip in the header (or go to `/profiles`) to create and switch profiles. Each profile has its own library, progress, ratings and per-device offline downloads. Profiles require no password; they are convenience shelves, not a security boundary. If the server is reachable by other people, set `APP_PASSWORD` for the whole site.
 
-Existing data is migrated to a default **Reader** profile. The library shows the last saved page position along with the percentage. Page numbers depend on the device's screen size and reader font size, so they reflect the device that last saved progress; the percentage is the consistent measure across devices.
+Existing data is migrated to a default **Reader** profile. The library shows the last saved page position along with the percentage. Pages are fixed reference pages based on the text (about 300 words per page), so the numbering is the same on phone and laptop; it is not the original publisher's pagination, which Gutenberg files do not contain.
 
 ### Trying it on your phone
 
@@ -165,7 +165,7 @@ There is no automatic Goodreads sync (their public API was discontinued in 2020)
 ## Notes and limitations
 
 - Only HTML and plain-text editions are rendered in the reader. EPUB-only titles show a Gutenberg link instead.
-- Gutendex is an unofficial catalog API; if it is down, browsing/search is temporarily unavailable but cached books still open.
+- Gutendex is an unofficial catalog API. If it fails, search falls back to Project Gutenberg's own search pages; results are cached on disk so repeat searches and Load More are fast. Book content can also fall back to direct Gutenberg URLs when Gutendex is unavailable.
 - Book HTML is sanitized (scripts, styles, iframes, event handlers removed) before it reaches the browser.
 - This is a single-user, shared-password app. It is not designed for public multiuser hosting.
 - The cache and SQLite database are per-server; running multiple server instances with separate data directories will not share progress.

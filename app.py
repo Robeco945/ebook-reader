@@ -2,17 +2,20 @@ from __future__ import annotations
 
 import csv
 import hmac
+from html.parser import HTMLParser
 import html as htmllib
 import io
 import json
 import os
+import queue
 import re
 import secrets
 import sqlite3
+import threading
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from urllib.parse import parse_qs, urlencode, urljoin, urlparse
+from urllib.parse import parse_qs, urljoin, urlparse
 
 import requests
 from flask import (
@@ -35,11 +38,18 @@ DATA_DIR = Path(os.environ.get("EBOOK_DATA_DIR", BASE_DIR / "data"))
 BOOK_CACHE_DIR = DATA_DIR / "books"
 DB_PATH = DATA_DIR / "ebooks.db"
 
-GUTENDEX_BASE = "https://gutendex.com/books"
+GUTENDEX_BASE = os.environ.get(
+    "GUTENDEX_BASE", "https://gutendex.com/books"
+).rstrip("/")
+GUTENBERG_BASE = "https://www.gutenberg.org"
 USER_AGENT = "Shelf/1.0 (personal Project Gutenberg reader)"
 REQUEST_TIMEOUT = 30
 METADATA_TIMEOUT = 15
-CATALOG_TTL = 600
+CATALOG_TIMEOUT = 5
+CATALOG_REFRESH_TIMEOUT = 45
+CATALOG_FALLBACK_TIMEOUT = 15
+CATALOG_TTL = 7 * 24 * 3600
+CATALOG_CACHE_LIMIT = 500
 
 STATUS_LABELS = {"want": "Want to read", "reading": "Reading", "finished": "Finished"}
 VALID_STATUSES = set(STATUS_LABELS)
@@ -100,6 +110,16 @@ CREATE INDEX IF NOT EXISTS idx_library_profile_status
     ON library(profile_id, status);
 CREATE INDEX IF NOT EXISTS idx_library_profile_updated
     ON library(profile_id, updated_at);
+"""
+
+SCHEMA_CATALOG = """
+CREATE TABLE IF NOT EXISTS catalog_cache (
+    cache_key TEXT PRIMARY KEY,
+    payload TEXT NOT NULL,
+    fetched_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_catalog_cache_fetched
+    ON catalog_cache(fetched_at);
 """
 
 
@@ -227,6 +247,13 @@ def init_db() -> None:
                 conn.execute("ALTER TABLE library ADD COLUMN page_total INTEGER")
 
         conn.executescript(SCHEMA_INDEXES)
+        conn.executescript(SCHEMA_CATALOG)
+
+        page_version = conn.execute("PRAGMA user_version").fetchone()[0]
+        if page_version < 2:
+            conn.execute("UPDATE library SET page = NULL, page_total = NULL")
+            conn.execute("PRAGMA user_version = 2")
+
         conn.commit()
 
 
@@ -444,22 +471,314 @@ def normalize_book(item: dict) -> dict:
     }
 
 
-_catalog_cache: dict[str, tuple[float, dict]] = {}
+_catalog_inflight: set[str] = set()
+_catalog_inflight_lock = threading.Lock()
 
 
-def fetch_catalog(params: dict) -> dict:
-    key = urlencode(sorted(params.items()))
-    now = time.monotonic()
-    cached = _catalog_cache.get(key)
-    if cached and now - cached[0] < CATALOG_TTL:
-        return cached[1]
-    response = _http.get(f"{GUTENDEX_BASE}/", params=params, timeout=REQUEST_TIMEOUT)
+def catalog_cache_key(params: dict) -> str:
+    return json.dumps(params, sort_keys=True, separators=(",", ":"))
+
+
+def read_catalog_cache(key: str):
+    try:
+        with sqlite3.connect(DB_PATH, timeout=10) as conn:
+            row = conn.execute(
+                "SELECT payload, fetched_at FROM catalog_cache "
+                "WHERE cache_key = ?",
+                (key,),
+            ).fetchone()
+    except sqlite3.Error:
+        return None
+    if not row:
+        return None
+    try:
+        payload = json.loads(row[0])
+    except (TypeError, ValueError):
+        return None
+    return payload, int(row[1])
+
+
+def write_catalog_cache(key: str, payload: dict) -> None:
+    try:
+        with sqlite3.connect(DB_PATH, timeout=15) as conn:
+            conn.execute(
+                """
+                INSERT INTO catalog_cache (cache_key, payload, fetched_at)
+                VALUES (?, ?, ?)
+                ON CONFLICT(cache_key) DO UPDATE SET
+                    payload = excluded.payload,
+                    fetched_at = excluded.fetched_at
+                """,
+                (key, json.dumps(payload, ensure_ascii=False), int(time.time())),
+            )
+            conn.execute(
+                """
+                DELETE FROM catalog_cache
+                WHERE cache_key NOT IN (
+                    SELECT cache_key FROM catalog_cache
+                    ORDER BY fetched_at DESC LIMIT ?
+                )
+                """,
+                (CATALOG_CACHE_LIMIT,),
+            )
+            conn.commit()
+    except sqlite3.Error:
+        app.logger.warning("Could not write catalog cache", exc_info=True)
+
+
+def fetch_catalog_remote(params: dict, timeout: int) -> dict:
+    response = requests.get(
+        f"{GUTENDEX_BASE}/",
+        params=params,
+        timeout=timeout,
+        headers={
+            "User-Agent": USER_AGENT,
+            "Accept": "application/json",
+        },
+    )
     response.raise_for_status()
-    payload = response.json()
-    if len(_catalog_cache) > 100:
-        _catalog_cache.clear()
-    _catalog_cache[key] = (time.monotonic(), payload)
+    return response.json()
+
+
+class GutenbergSearchParser(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.items: list[dict] = []
+        self.current: dict | None = None
+        self.capture: str | None = None
+
+    def handle_starttag(self, tag, attrs):
+        values = dict(attrs)
+        classes = set((values.get("class") or "").split())
+
+        if tag == "li" and "booklink" in classes:
+            self.current = {
+                "id": None,
+                "title": "",
+                "author": "",
+                "cover": "",
+                "downloads": 0,
+            }
+            self.items.append(self.current)
+            self.capture = None
+            return
+
+        if self.current is None:
+            return
+
+        if tag == "a" and "link" in classes:
+            href = values.get("href") or ""
+            match = re.match(r"^/ebooks/(\d+)$", href)
+            if match:
+                self.current["id"] = int(match.group(1))
+        elif tag == "img" and "cover-thumb" in classes:
+            src = values.get("src") or ""
+            if src:
+                self.current["cover"] = urljoin(GUTENBERG_BASE, src)
+        elif tag == "span":
+            if "title" in classes:
+                self.capture = "title"
+                self.current["title"] = ""
+            elif "subtitle" in classes:
+                self.capture = "author"
+                self.current["author"] = ""
+            elif "extra" in classes:
+                self.capture = "extra"
+                self.current["extra"] = ""
+
+    def handle_data(self, data):
+        if self.current is not None and self.capture:
+            self.current[self.capture] = (
+                self.current.get(self.capture, "") + data
+            )
+
+    def handle_endtag(self, tag):
+        if tag == "span":
+            self.capture = None
+        elif tag == "li":
+            self.current = None
+            self.capture = None
+
+
+def normalize_gutenberg_item(item: dict) -> dict:
+    book_id = int(item["id"])
+    title = clean_title(item.get("title")) or f"Book #{book_id}"
+    author = " ".join((item.get("author") or "").split()) or "Unknown author"
+    cover = item.get("cover") or (
+        f"https://www.gutenberg.org/cache/epub/{book_id}/"
+        f"pg{book_id}.cover.medium.jpg"
+    )
+    extra = item.get("extra") or ""
+    match = re.search(r"([\d,]+)\s+downloads", extra, re.I)
+    downloads = int(match.group(1).replace(",", "")) if match else 0
+    return {
+        "id": book_id,
+        "title": title,
+        "author": author,
+        "cover": cover,
+        "html_url": f"https://www.gutenberg.org/ebooks/{book_id}.html.images",
+        "text_url": f"https://www.gutenberg.org/ebooks/{book_id}.txt.utf-8",
+        "epub_url": f"https://www.gutenberg.org/ebooks/{book_id}.epub3.images",
+        "language": "",
+        "download_count": downloads,
+    }
+
+
+def fetch_gutenberg_fallback(params: dict) -> dict:
+    search = " ".join((params.get("search") or "").split())
+    try:
+        page = max(1, int(params.get("page", 1)))
+    except (TypeError, ValueError):
+        page = 1
+
+    query = {"start_index": (page - 1) * 25 + 1}
+    if search:
+        query["query"] = search
+    else:
+        query["sort_order"] = "downloads"
+
+    response = requests.get(
+        f"{GUTENBERG_BASE}/ebooks/search/",
+        params=query,
+        timeout=CATALOG_FALLBACK_TIMEOUT,
+        headers={
+            "User-Agent": USER_AGENT,
+            "Accept": "text/html",
+        },
+    )
+    response.raise_for_status()
+
+    parser = GutenbergSearchParser()
+    parser.feed(response.text)
+    results = [
+        normalize_gutenberg_item(item)
+        for item in parser.items
+        if item.get("id") is not None
+    ]
+
+    return {
+        "count": 0,
+        "results": results,
+        "next": f"?page={page + 1}" if len(results) >= 25 else None,
+        "_fallback": True,
+    }
+
+
+def fetch_catalog_race(params: dict, timeout: int) -> dict:
+    results: queue.Queue = queue.Queue()
+
+    def attempt(fetcher):
+        try:
+            results.put((True, fetcher()))
+        except Exception as exc:
+            results.put((False, exc))
+
+    threading.Thread(
+        target=attempt,
+        args=(lambda: fetch_catalog_remote(params, timeout),),
+        daemon=True,
+    ).start()
+    threading.Thread(
+        target=attempt,
+        args=(lambda: fetch_gutenberg_fallback(params),),
+        daemon=True,
+    ).start()
+
+    last_error = None
+    wait_for = timeout + CATALOG_FALLBACK_TIMEOUT + 5
+    for _ in range(2):
+        try:
+            ok, value = results.get(timeout=wait_for)
+        except queue.Empty:
+            break
+        if ok:
+            return value
+        last_error = value
+
+    if last_error is not None:
+        raise last_error
+    raise requests.Timeout("Catalog request timed out.")
+
+
+def fetch_catalog_payload(params: dict, timeout: int) -> dict:
+    if params.get("languages"):
+        try:
+            return fetch_catalog_remote(params, timeout)
+        except (requests.RequestException, ValueError) as exc:
+            app.logger.warning(
+                "Gutendex catalog failed; trying Project Gutenberg search: %s",
+                exc,
+            )
+            return fetch_gutenberg_fallback(params)
+    return fetch_catalog_race(params, timeout)
+
+
+def start_catalog_fetch(key: str, params: dict, timeout: int) -> bool:
+    with _catalog_inflight_lock:
+        if key in _catalog_inflight:
+            return False
+        _catalog_inflight.add(key)
+
+    def run():
+        try:
+            payload = fetch_catalog_payload(params, timeout)
+            write_catalog_cache(key, payload)
+        except (requests.RequestException, ValueError) as exc:
+            app.logger.warning("Catalog refresh failed: %s", exc)
+        finally:
+            with _catalog_inflight_lock:
+                _catalog_inflight.discard(key)
+
+    threading.Thread(target=run, daemon=True).start()
+    return True
+
+
+def maybe_prefetch_next(params: dict, payload: dict) -> None:
+    next_url = payload.get("next")
+    if not next_url:
+        return
+    try:
+        next_page = int(parse_qs(urlparse(next_url).query).get("page", ["0"])[0])
+    except (TypeError, ValueError):
+        return
+    if next_page < 1:
+        return
+    next_params = dict(params)
+    next_params["page"] = next_page
+    next_key = catalog_cache_key(next_params)
+    if read_catalog_cache(next_key) is None:
+        start_catalog_fetch(next_key, next_params, CATALOG_REFRESH_TIMEOUT)
+
+
+def get_catalog(params: dict) -> dict:
+    key = catalog_cache_key(params)
+    cached = read_catalog_cache(key)
+    if cached is not None:
+        payload, fetched_at = cached
+        age = int(time.time()) - fetched_at
+        if age > CATALOG_TTL or (
+            payload.get("_fallback") and age > 3600
+        ):
+            start_catalog_fetch(key, params, CATALOG_REFRESH_TIMEOUT)
+        maybe_prefetch_next(params, payload)
+        return payload
+
+    payload = fetch_catalog_payload(params, CATALOG_TIMEOUT)
+    write_catalog_cache(key, payload)
+    maybe_prefetch_next(params, payload)
     return payload
+
+
+def warm_catalog_cache() -> None:
+    params = {"page": 1}
+    key = catalog_cache_key(params)
+    cached = read_catalog_cache(key)
+    if cached is None:
+        start_catalog_fetch(key, params, CATALOG_REFRESH_TIMEOUT)
+        return
+    payload, fetched_at = cached
+    if int(time.time()) - fetched_at > CATALOG_TTL:
+        start_catalog_fetch(key, params, CATALOG_REFRESH_TIMEOUT)
 
 
 @app.get("/api/books")
@@ -478,8 +797,8 @@ def api_books():
         params["languages"] = language
 
     try:
-        payload = fetch_catalog(params)
-    except requests.RequestException as exc:
+        payload = get_catalog(params)
+    except (requests.RequestException, ValueError) as exc:
         app.logger.warning("Catalog request failed: %s", exc)
         return (
             jsonify(
@@ -500,12 +819,17 @@ def api_books():
         except (TypeError, ValueError):
             next_page = None
 
+    if payload.get("_fallback"):
+        results = payload.get("results", [])
+    else:
+        results = [normalize_book(item) for item in payload.get("results", [])]
+
     return jsonify(
         {
             "count": payload.get("count", 0),
             "page": page,
             "next_page": next_page,
-            "results": [normalize_book(item) for item in payload.get("results", [])],
+            "results": results,
         }
     )
 
@@ -545,6 +869,38 @@ def fetch_book_meta(book_id: int) -> dict:
     response = _http.get(f"{GUTENDEX_BASE}/{book_id}/", timeout=METADATA_TIMEOUT)
     response.raise_for_status()
     meta = normalize_book(response.json())
+    save_cache(meta_path(book_id), json.dumps(meta, ensure_ascii=False))
+    if len(_meta_memory) > 500:
+        _meta_memory.clear()
+    _meta_memory[book_id] = meta
+    return meta
+
+
+def fallback_book_meta(book_id: int) -> dict:
+    row = get_db().execute(
+        "SELECT title, author, cover FROM library WHERE book_id = ? "
+        "ORDER BY updated_at DESC LIMIT 1",
+        (book_id,),
+    ).fetchone()
+    title = clean_title(row["title"]) if row else f"Book #{book_id}"
+    author = row["author"] if row and row["author"] else "Unknown author"
+    cover = clean_url(row["cover"]) if row else ""
+    if not cover:
+        cover = (
+            f"https://www.gutenberg.org/cache/epub/{book_id}/"
+            f"pg{book_id}.cover.medium.jpg"
+        )
+    meta = {
+        "id": book_id,
+        "title": title,
+        "author": author,
+        "cover": cover,
+        "html_url": f"https://www.gutenberg.org/ebooks/{book_id}.html.images",
+        "text_url": f"https://www.gutenberg.org/ebooks/{book_id}.txt.utf-8",
+        "epub_url": f"https://www.gutenberg.org/ebooks/{book_id}.epub3.images",
+        "language": "",
+        "download_count": 0,
+    }
     save_cache(meta_path(book_id), json.dumps(meta, ensure_ascii=False))
     if len(_meta_memory) > 500:
         _meta_memory.clear()
@@ -921,6 +1277,9 @@ def export_library():
     )
 
 
+warm_catalog_cache()
+
+
 @app.get("/manifest.webmanifest")
 def manifest():
     response = send_from_directory(
@@ -1072,19 +1431,17 @@ def api_book_content(book_id: int):
 
     try:
         meta = fetch_book_meta(book_id)
-    except requests.RequestException as exc:
-        app.logger.warning("Metadata request failed for %s: %s", book_id, exc)
-        return (
-            jsonify(
-                {
-                    "error": "Could not load this book's information. "
-                    "Please try again."
-                }
-            ),
-            502,
+    except (requests.RequestException, ValueError) as exc:
+        app.logger.warning(
+            "Metadata request failed for %s; using Gutenberg fallback: %s",
+            book_id,
+            exc,
         )
+        meta = fallback_book_meta(book_id)
 
-    url = meta.get("html_url") or meta.get("text_url")
+    html_url = meta.get("html_url") or ""
+    text_url = meta.get("text_url") or ""
+    url = html_url or text_url
     if not url:
         return (
             jsonify(
@@ -1096,6 +1453,8 @@ def api_book_content(book_id: int):
             404,
         )
 
+    used_html = bool(html_url) and url == html_url
+    response = None
     try:
         response = _http.get(
             url,
@@ -1104,19 +1463,32 @@ def api_book_content(book_id: int):
         )
         response.raise_for_status()
     except requests.RequestException as exc:
-        app.logger.warning("Book download failed for %s: %s", book_id, exc)
-        return (
-            jsonify(
-                {
-                    "error": "Could not download this book from Project "
-                    "Gutenberg. Please try again."
-                }
-            ),
-            502,
-        )
+        response = None
+        if text_url and text_url != url:
+            try:
+                response = _http.get(
+                    text_url,
+                    timeout=REQUEST_TIMEOUT,
+                    headers={"Accept": "text/plain, */*;q=0.5"},
+                )
+                response.raise_for_status()
+                used_html = False
+            except requests.RequestException:
+                response = None
+        if response is None:
+            app.logger.warning("Book download failed for %s: %s", book_id, exc)
+            return (
+                jsonify(
+                    {
+                        "error": "Could not download this book from Project "
+                        "Gutenberg. Please try again."
+                    }
+                ),
+                502,
+            )
 
     raw = decode_response(response)
-    if meta.get("html_url") == url:
+    if used_html:
         content = sanitize_html(raw, response.url)
     else:
         content = f'<pre class="plain-text">{htmllib.escape(raw)}</pre>'

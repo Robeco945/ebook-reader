@@ -22,6 +22,7 @@
   const fontUp = document.getElementById("font-up");
 
   const FONT_KEY = "shelf.reader.font";
+  const WORDS_PER_PAGE = 300;
   let status = data.status || null;
   let percent = Number(data.percent) || 0;
   let storedHtml = "";
@@ -31,6 +32,9 @@
   let metricsMax = 0;
   let pageTotal = 1;
   let currentPage = 1;
+  let pageMarkers = [];
+  let markerTops = [];
+  let headerHeight = 0;
   let lastPageLabel = "";
   let progressFrame = 0;
   let fontPx = parseInt(window.localStorage.getItem(FONT_KEY) || "19", 10);
@@ -55,12 +59,101 @@
     }
   }
 
+  function buildPageMarkers(root) {
+    for (const oldMarker of root.querySelectorAll(".page-mark")) {
+      oldMarker.remove();
+    }
+    pageMarkers = [];
+    markerTops = [];
+    pageTotal = 1;
+
+    const textNodes = [];
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      if (node.nodeValue && node.nodeValue.trim()) textNodes.push(node);
+    }
+
+    const wordPattern = /\S+/g;
+    let wordsOnPage = 0;
+    let page = 1;
+
+    for (const original of textNodes) {
+      let node = original;
+      while (node && node.nodeValue) {
+        const text = node.nodeValue;
+        let boundary = -1;
+        wordPattern.lastIndex = 0;
+
+        let match;
+        while ((match = wordPattern.exec(text)) !== null) {
+          wordsOnPage += 1;
+          if (wordsOnPage >= WORDS_PER_PAGE) {
+            boundary = match.index + match[0].length;
+            break;
+          }
+        }
+
+        if (boundary < 0) break;
+
+        const remainder = node.splitText(boundary);
+        page += 1;
+
+        const marker = document.createElement("span");
+        marker.className = "page-mark";
+        marker.dataset.page = String(page);
+        marker.setAttribute("aria-hidden", "true");
+        remainder.parentNode.insertBefore(marker, remainder);
+        pageMarkers.push(marker);
+
+        wordsOnPage = 0;
+        node = remainder;
+      }
+    }
+
+    if (page > 1 && wordsOnPage === 0) {
+      const lastMarker = pageMarkers.pop();
+      if (lastMarker) lastMarker.remove();
+      page -= 1;
+    }
+
+    pageTotal = page;
+  }
+
   function measureDocument() {
     const height = document.documentElement.scrollHeight;
     const viewport = Math.max(1, window.innerHeight);
     metricsMax = Math.max(0, height - viewport);
-    pageTotal = Math.max(1, Math.ceil(height / viewport));
+
+    const bar = document.querySelector(".reader-bar");
+    headerHeight = bar ? bar.offsetHeight : 0;
+
+    const scrollTop = window.scrollY;
+    markerTops = pageMarkers.map(
+      (marker) => marker.getBoundingClientRect().top + scrollTop
+    );
     scheduleProgressRender();
+  }
+
+  function pageForScroll() {
+    if (pageTotal <= 1) return 1;
+    if (metricsMax <= 0) return status === "finished" ? pageTotal : 1;
+    if (window.scrollY >= metricsMax - 2) return pageTotal;
+
+    const target = window.scrollY + headerHeight + 6;
+    let low = 0;
+    let high = markerTops.length - 1;
+    let found = -1;
+    while (low <= high) {
+      const middle = (low + high) >> 1;
+      if (markerTops[middle] <= target) {
+        found = middle;
+        low = middle + 1;
+      } else {
+        high = middle - 1;
+      }
+    }
+    return Math.min(pageTotal, found + 2);
   }
 
   function currentPercent() {
@@ -72,12 +165,8 @@
     progressFrame = 0;
     const ratio = currentPercent() / 100;
     progressFill.style.transform = `scaleX(${ratio})`;
-    const page = Math.min(
-      pageTotal,
-      Math.max(1, Math.round(ratio * (pageTotal - 1)) + 1)
-    );
-    currentPage = page;
-    const label = `Page ${page} / ${pageTotal}`;
+    currentPage = pageForScroll();
+    const label = `Page ${currentPage} / ${pageTotal}`;
     if (label !== lastPageLabel) {
       pageElement.textContent = label;
       lastPageLabel = label;
@@ -476,6 +565,7 @@
         }
 
         article.innerHTML = storedHtml;
+        buildPageMarkers(article);
         if (statusElement) statusElement.remove();
         loaded = true;
         setStatusUI();
@@ -503,6 +593,7 @@
       if (!storedHtml) throw new Error("This edition appears to be empty.");
 
       article.innerHTML = storedHtml;
+      buildPageMarkers(article);
       if (statusElement) statusElement.remove();
       loaded = true;
       setStatusUI();

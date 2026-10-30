@@ -663,6 +663,10 @@ a {
   text-align: center;
 }
 
+.error-box p {
+  margin: 0 0 14px;
+}
+
 .book-grid > .error-box {
   grid-column: 1 / -1;
 }

@@ -262,12 +262,16 @@
         : "";
 
       if (!books.length) {
-        const empty = document.createElement("div");
-        empty.className = "empty-state";
-        empty.textContent = state.query
-          ? `No books found for “${state.query}”. Try another search.`
-          : "No books found.";
-        grid.replaceChildren(empty);
+        if (reset) {
+          const empty = document.createElement("div");
+          empty.className = "empty-state";
+          empty.textContent = state.query
+            ? `No books found for “${state.query}”. Try another search.`
+            : "No books found.";
+          grid.replaceChildren(empty);
+        } else {
+          Shelf.toast("No more books.");
+        }
         loadMoreBtn.hidden = true;
       }
     } catch (error) {
@@ -275,8 +279,15 @@
       if (reset) {
         const box = document.createElement("div");
         box.className = "error-box";
-        box.textContent =
+        const message = document.createElement("p");
+        message.textContent =
           error.message || "Could not load the catalog. Please try again.";
+        const retry = document.createElement("button");
+        retry.type = "button";
+        retry.className = "btn";
+        retry.textContent = "Try again";
+        retry.addEventListener("click", () => loadBooks(true));
+        box.append(message, retry);
         grid.replaceChildren(box);
       }
       Shelf.toast(error.message || "Could not load the catalog.");
