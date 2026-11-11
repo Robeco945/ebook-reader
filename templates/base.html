@@ -16,6 +16,11 @@
   <link rel="manifest" href="{{ url_for('manifest') }}">
   {% block profile_meta %}{% if current_profile %}<meta name="shelf-profile-id" content="{{ current_profile.id }}">{% endif %}{% endblock %}
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script>
+    try {
+      if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+    } catch (e) {}
+  </script>
   {% block head %}{% endblock %}
 </head>
 <body class="{% block bodyclass %}{% endblock %}">

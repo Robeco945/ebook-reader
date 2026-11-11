@@ -1,4 +1,4 @@
-const CACHE_VERSION = "shelf-static-v9";
+const CACHE_VERSION = "shelf-static-v17";
 const IMAGE_CACHE = "shelf-images-v1";
 const OFFLINE_URL = "/static/offline.html";
 const PRECACHE = [
@@ -12,6 +12,7 @@ const PRECACHE = [
   "/static/library.js",
   "/static/downloads.js",
   "/static/reader.js",
+  "/static/reader.js?v=17",
   "/static/offline.html",
   "/static/favicon.svg",
   "/static/icons/icon-192.png",
@@ -69,7 +70,7 @@ self.addEventListener("fetch", (event) => {
     url.pathname.startsWith("/static/") ||
     url.pathname === "/manifest.webmanifest"
   ) {
-    event.respondWith(staleWhileRevalidate(request));
+    event.respondWith(networkFirstStatic(request));
   }
 });
 
@@ -111,6 +112,24 @@ async function cacheFirstImage(request) {
       '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"></svg>',
       { headers: { "Content-Type": "image/svg+xml" } }
     );
+  }
+}
+
+async function networkFirstStatic(request) {
+  const cache = await caches.open(CACHE_VERSION);
+  try {
+    const response = await fetch(request);
+    if (response.ok) {
+      cache.put(request, response.clone());
+    }
+    return response;
+  } catch (_error) {
+    const cached = await cache.match(request);
+    if (cached) return cached;
+    return new Response("", {
+      status: 504,
+      headers: { "Content-Type": "text/plain; charset=utf-8" },
+    });
   }
 }
 

@@ -677,6 +677,9 @@ def normalize_gutenberg_item(item: dict) -> dict:
 
 def fetch_gutenberg_fallback(params: dict) -> dict:
     search = " ".join((params.get("search") or "").split())
+    topic = " ".join((params.get("topic") or "").split())
+    if topic and not search:
+        search = topic
     try:
         page = max(1, int(params.get("page", 1)))
     except (TypeError, ValueError):
@@ -836,6 +839,7 @@ def warm_catalog_cache() -> None:
 def api_books():
     search = " ".join((request.args.get("search") or "").split())
     language = (request.args.get("language") or "").strip()
+    topic = " ".join((request.args.get("topic") or "").split())[:60]
     try:
         page = max(1, int(request.args.get("page", 1)))
     except (TypeError, ValueError):
@@ -846,6 +850,8 @@ def api_books():
         params["search"] = search
     if language:
         params["languages"] = language
+    if topic:
+        params["topic"] = topic
 
     try:
         payload = get_catalog(params)
@@ -1505,13 +1511,12 @@ def api_library_upsert(book_id: int):
         if current["page_total"] is not None:
             current["page"] = current["page_total"]
 
+    reset_requested = explicit_status and current["status"] == "want"
+    if reset_requested:
+        current["percent"] = 0.0
+        current["page"] = None
+
     if row is not None:
-        reset_requested = (
-            explicit_status
-            and current["status"] == "want"
-            and current["percent"] <= 0
-            and current["page"] is None
-        )
         allow_lower = current["status"] == "finished" or reset_requested
         if not allow_lower:
             existing_rank = progress_rank(
@@ -2172,6 +2177,9 @@ _sync_status: dict = {
     "last_synced_at": None,
     "state": "idle",
     "message": "",
+    "last_error": "",
+    "last_pull_error": "",
+    "last_push_error": "",
 }
 
 
@@ -2190,12 +2198,19 @@ def _sync_uploaded_books_to_folder() -> None:
         if bid < LOCAL_BOOK_ID_MIN:
             continue
         gz_path = SYNC_UPLOADS_DIR / f"{bid}.html.gz"
-        if not gz_path.exists():
+        skip_marker = SYNC_UPLOADS_DIR / f"{bid}.skip"
+        if not gz_path.exists() and not skip_marker.exists():
             try:
-                raw = html_path.read_bytes()
-                compressed = gzip.compress(raw, compresslevel=6)
-                if len(compressed) <= 25 * 1024 * 1024:
-                    gz_path.write_bytes(compressed)
+                raw_size = html_path.stat().st_size
+                if raw_size > 35 * 1024 * 1024:
+                    skip_marker.write_text("too-large", "utf-8")
+                else:
+                    raw = html_path.read_bytes()
+                    compressed = gzip.compress(raw, compresslevel=6)
+                    if len(compressed) <= 25 * 1024 * 1024:
+                        gz_path.write_bytes(compressed)
+                    else:
+                        skip_marker.write_text("too-large", "utf-8")
             except OSError:
                 pass
         meta_file = BOOK_CACHE_DIR / f"{bid}.json"
@@ -2472,6 +2487,31 @@ def merge_all_sync_snapshots() -> dict:
                     c["_updated_at"],
                 ),
             )
+            reset_candidates = [
+                c
+                for c in candidates
+                if c.get("status") == "want"
+                and clamp_percent(c.get("percent")) <= 0
+                and c.get("page") in (None, "", 0)
+            ]
+            reset_src = max(
+                reset_candidates, key=lambda c: c["_updated_at"], default=None
+            )
+            latest_progress_upd = max(
+                (
+                    c["_updated_at"]
+                    for c in candidates
+                    if c.get("status") in ("reading", "finished")
+                ),
+                default="",
+            )
+            force_reset = bool(
+                reset_src
+                and reset_src["_updated_at"]
+                and reset_src["_updated_at"] >= latest_progress_upd
+            )
+            if force_reset:
+                best = reset_src
             meta_src = max(candidates, key=lambda c: c["_updated_at"])
             rating_src = max(
                 [c for c in candidates if c.get("rating") not in (None, "", 0)],
@@ -2585,14 +2625,22 @@ def merge_all_sync_snapshots() -> dict:
                 local_row["status"], local_row["percent"], local_row["page"]
             )
             merged_rank = progress_rank(status, percent, page)
-            if merged_rank < local_rank:
+            if merged_rank < local_rank and not force_reset:
                 status = local_row["status"]
                 percent = local_row["percent"]
                 page = local_row["page"]
                 finished_at = local_row["finished_at"]
                 merged_rank = local_rank
 
-            changed = merged_rank > local_rank or (
+            progress_changed = (
+                status != local_row["status"]
+                or round(float(percent or 0), 1)
+                != round(float(local_row["percent"] or 0), 1)
+                or (page or None) != (local_row["page"] or None)
+                or (finished_at or None) != (local_row["finished_at"] or None)
+            )
+
+            changed = progress_changed or (
                 title != local_row["title"]
                 or author != local_row["author"]
                 or cover != local_row["cover"]
@@ -2756,22 +2804,87 @@ def _run_git(args: list[str], timeout: int = 25) -> subprocess.CompletedProcess:
     )
 
 
+def _short_git_error(result) -> str:
+    text = (result.stderr or result.stdout or "").strip()
+    return " ".join(text.split())[:400]
+
+
+def describe_sync_devices() -> list[dict]:
+    devices: list[dict] = []
+    for path in sorted(SYNC_DIR.glob("*.json")):
+        info: dict = {"device_id": path.stem}
+        try:
+            payload = json.loads(path.read_text("utf-8"))
+            info["exported_at"] = payload.get("exported_at")
+            info["books"] = len(payload.get("library") or [])
+            info["highlights"] = len(payload.get("highlights") or [])
+        except (OSError, ValueError):
+            info["error"] = "unreadable snapshot"
+        try:
+            info["file_modified_at"] = datetime.fromtimestamp(
+                path.stat().st_mtime, timezone.utc
+            ).isoformat(timespec="seconds")
+        except OSError:
+            pass
+        devices.append(info)
+    return devices
+
+
+def _git_summary() -> dict:
+    summary = {
+        "branch": "",
+        "ahead": 0,
+        "behind": 0,
+        "remote": "",
+        "dirty": False,
+    }
+    try:
+        branch = _run_git(["rev-parse", "--abbrev-ref", "HEAD"])
+        if branch.returncode == 0:
+            summary["branch"] = branch.stdout.strip()
+        remote = _run_git(["remote", "get-url", "origin"])
+        if remote.returncode == 0:
+            summary["remote"] = remote.stdout.strip()
+        ahead = _run_git(["rev-list", "--count", "origin/main..HEAD"])
+        if ahead.returncode == 0 and ahead.stdout.strip().isdigit():
+            summary["ahead"] = int(ahead.stdout.strip())
+        behind = _run_git(["rev-list", "--count", "HEAD..origin/main"])
+        if behind.returncode == 0 and behind.stdout.strip().isdigit():
+            summary["behind"] = int(behind.stdout.strip())
+        dirty = _run_git(["status", "--porcelain"])
+        summary["dirty"] = bool(dirty.returncode == 0 and dirty.stdout.strip())
+    except Exception:
+        pass
+    return summary
+
+
 def perform_git_sync(push: bool = True) -> dict:
     with _sync_lock:
         _sync_status["state"] = "syncing"
         try:
             export_sync_snapshot()
+
             pull_res = _run_git(["pull", "--rebase", "--autostash"])
             if pull_res.returncode != 0:
+                _sync_status["last_pull_error"] = _short_git_error(pull_res)
                 _run_git(["rebase", "--abort"])
+            else:
+                _sync_status["last_pull_error"] = ""
 
             merge_info = merge_all_sync_snapshots()
+            extra = {
+                "devices": describe_sync_devices(),
+                "merged_books": merge_info.get("merged_books", 0),
+                "merged_highlights": merge_info.get("merged_highlights", 0),
+            }
 
             if push:
                 _run_git(["add", "--", "data/sync"])
                 status_res = _run_git(["status", "--porcelain", "--", "data/sync"])
                 if status_res.stdout.strip():
-                    stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+                    stamp = datetime.now(timezone.utc).strftime(
+                        "%Y-%m-%dT%H:%M:%SZ"
+                    )
                     _run_git(
                         [
                             "commit",
@@ -2783,12 +2896,16 @@ def perform_git_sync(push: bool = True) -> dict:
                     )
                 push_res = _run_git(["push"])
                 if push_res.returncode != 0:
+                    push_error = _short_git_error(push_res)
                     _sync_status.update(
                         {
                             "last_synced_at": utcnow(),
                             "state": "local",
-                            "message": "Saved locally (GitHub push pending).",
-                            **merge_info,
+                            "message": "Saved locally — GitHub push failed on this device.",
+                            "last_push_error": push_error,
+                            "last_error": push_error,
+                            "git": _git_summary(),
+                            **extra,
                         }
                     )
                     return dict(_sync_status)
@@ -2797,20 +2914,34 @@ def perform_git_sync(push: bool = True) -> dict:
                 {
                     "last_synced_at": utcnow(),
                     "state": "synced",
-                    "message": f"Synced across {len(merge_info['devices'])} device(s).",
-                    **merge_info,
+                    "message": f"Synced across {len(extra['devices'])} device(s).",
+                    "last_push_error": "",
+                    "last_error": _sync_status.get("last_pull_error", ""),
+                    "git": _git_summary(),
+                    **extra,
                 }
             )
             return dict(_sync_status)
         except Exception as exc:
             app.logger.warning("Git sync failed: %s", exc)
-            merge_info = merge_all_sync_snapshots()
+            try:
+                merge_info = merge_all_sync_snapshots()
+            except Exception:
+                merge_info = {
+                    "devices": [],
+                    "merged_books": 0,
+                    "merged_highlights": 0,
+                }
             _sync_status.update(
                 {
                     "last_synced_at": utcnow(),
                     "state": "error",
                     "message": "Saved locally; remote sync unavailable.",
-                    **merge_info,
+                    "last_error": " ".join(str(exc).split())[:400],
+                    "devices": describe_sync_devices(),
+                    "merged_books": merge_info.get("merged_books", 0),
+                    "merged_highlights": merge_info.get("merged_highlights", 0),
+                    "git": _git_summary(),
                 }
             )
             return dict(_sync_status)
@@ -2818,10 +2949,6 @@ def perform_git_sync(push: bool = True) -> dict:
 
 def schedule_sync_export() -> None:
     global _sync_timer
-    try:
-        export_sync_snapshot()
-    except Exception:
-        app.logger.warning("Could not export sync snapshot", exc_info=True)
 
     if _sync_timer is not None:
         _sync_timer.cancel()
@@ -2836,8 +2963,13 @@ def schedule_sync_export() -> None:
 
 @app.get("/api/sync/status")
 def api_sync_status():
-    devices = [p.stem for p in sorted(SYNC_DIR.glob("*.json"))]
-    return jsonify({**_sync_status, "devices": devices})
+    return jsonify(
+        {
+            **_sync_status,
+            "devices": describe_sync_devices(),
+            "git": _git_summary(),
+        }
+    )
 
 
 @app.post("/api/sync")
@@ -3030,6 +3162,8 @@ def read(book_id: int):
         "cover": cover,
         "status": row["status"] if row else None,
         "percent": round(row["percent"], 1) if row else 0,
+        "page": row["page"] if row else None,
+        "page_total": row["page_total"] if row else None,
         "bookmark_word": row["bookmark_word"] if row else None,
         "bookmark_text": row["bookmark_text"] if row else None,
         "uploaded": is_uploaded,

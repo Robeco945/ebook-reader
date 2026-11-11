@@ -2,6 +2,13 @@
   const dataElement = document.getElementById("reader-data");
   if (!dataElement) return;
 
+  window.addEventListener("error", (event) => {
+    window.__shelfError = `${event.message || ""} @ ${event.filename || ""}:${event.lineno || ""}`;
+  });
+  window.addEventListener("unhandledrejection", (event) => {
+    window.__shelfError = String(event.reason);
+  });
+
   const data = JSON.parse(dataElement.textContent);
   const offlineMode = Boolean(data.offline);
   if (offlineMode) {
@@ -69,6 +76,7 @@
   const WORDS_PER_PAGE = 300;
   let status = data.status || null;
   let percent = Number(data.percent) || 0;
+  let savedPage = Number(data.page) || 0;
   let bookmarkWord =
     data.bookmark_word !== null &&
     data.bookmark_word !== undefined &&
@@ -108,6 +116,8 @@
   let autoScrollCarry = 0;
   let isAutoScrollTick = false;
   let autoSaveLastTs = 0;
+  let settleUntil = 0;
+  let lastMeasuredHeight = -1;
   let fontPx = parseInt(window.localStorage.getItem(FONT_KEY) || "19", 10);
   let rpm = parseInt(window.localStorage.getItem(RPM_KEY) || "200", 10);
 
@@ -117,6 +127,14 @@
   if (rsvpRpmInput) rsvpRpmInput.value = String(rpm);
 
   const sharedRange = document.createRange();
+
+  if ("scrollRestoration" in history) {
+    try {
+      history.scrollRestoration = "manual";
+    } catch (_error) {
+      // ignore
+    }
+  }
 
   function applyFont() {
     fontPx = Math.min(30, Math.max(15, fontPx));
@@ -617,6 +635,7 @@
 
   function measureDocument() {
     const height = document.documentElement.scrollHeight;
+    lastMeasuredHeight = height;
     const viewport = Math.max(1, window.innerHeight);
     metricsMax = Math.max(0, height - viewport);
 
@@ -723,20 +742,40 @@
     try {
       const local = await ShelfOffline.getProgress(data.id);
       if (!local) return;
-      if (offlineMode || local.pending) {
+      if (offlineMode) {
         const localPercent = Number(local.percent);
         if (Number.isFinite(localPercent)) percent = localPercent;
+        if (Number(local.page) > 0) savedPage = Number(local.page);
         if (local.status) status = local.status;
-        if (local.bookmark_word !== undefined) {
-          bookmarkWord =
-            local.bookmark_word !== null &&
-            Number.isFinite(Number(local.bookmark_word))
-              ? Number(local.bookmark_word)
-              : null;
-          bookmarkText = local.bookmark_text || null;
-        }
         setStatusUI();
+        return;
       }
+      if (!local.pending) return;
+      const localPercent = Number(local.percent);
+      const statusRank = { finished: 2, reading: 1, want: 0 };
+      const localRank = statusRank[local.status] ?? 0;
+      const serverRank = statusRank[status] ?? 0;
+      if (Number.isFinite(localPercent) && localPercent > percent) {
+        percent = localPercent;
+      }
+      if (localRank > serverRank) {
+        if (local.status) status = local.status;
+      }
+      if (
+        Number(local.page) > savedPage &&
+        (!local.status || localRank >= serverRank)
+      ) {
+        savedPage = Number(local.page);
+      }
+      if (local.bookmark_word !== undefined) {
+        bookmarkWord =
+          local.bookmark_word !== null &&
+          Number.isFinite(Number(local.bookmark_word))
+            ? Number(local.bookmark_word)
+            : bookmarkWord;
+        bookmarkText = local.bookmark_text || bookmarkText;
+      }
+      setStatusUI();
     } catch (_error) {
       // local progress is best effort
     }
@@ -822,11 +861,53 @@
   }
 
   function restoreScroll() {
-    if (bookmarkWord !== null && scrollToBookmark(false)) {
-      return;
+    const dbg = {
+      savedPage,
+      pageTotal,
+      percent,
+      metricsMax,
+      headerHeight,
+      markers: markerTops.length,
+      scrollY: window.scrollY,
+      markerTop: null,
+      target: null,
+      branch: "",
+      error: "",
+    };
+    window.__shelfScrollDebug = dbg;
+    try {
+      if (bookmarkWord !== null && scrollToBookmark(false)) {
+        dbg.branch = "bookmark";
+        return;
+      }
+      if (metricsMax <= 0) {
+        dbg.branch = "early-metrics";
+        return;
+      }
+      if (savedPage > 1 && markerTops.length) {
+        const targetPage = Math.min(savedPage, pageTotal);
+        const index = targetPage - 2;
+        if (index >= 0 && index < markerTops.length) {
+          dbg.markerTop = markerTops[index];
+          const target = Math.max(
+            0,
+            Math.min(metricsMax, Math.round(markerTops[index] - headerHeight - 6))
+          );
+          dbg.target = target;
+          dbg.branch = "page";
+          window.scrollTo(0, target);
+          dbg.scrollAfter = window.scrollY;
+          if (target > 0) return;
+        }
+      }
+      const fallback = Math.round(metricsMax * (percent / 100));
+      dbg.target = fallback;
+      dbg.branch = "percent";
+      window.scrollTo(0, fallback);
+      dbg.scrollAfter = window.scrollY;
+    } catch (error) {
+      dbg.error = String(error);
     }
-    if (metricsMax <= 0) return;
-    window.scrollTo(0, Math.round(metricsMax * (percent / 100)));
   }
 
   function waitForImages(root) {
@@ -850,15 +931,31 @@
   function attachResizeObserver() {
     if (!("ResizeObserver" in window)) return;
     const observer = new ResizeObserver(() => {
-      if (loaded) measureDocument();
+      if (!loaded) return;
+      measureDocument();
+      if (!userScrolled && Date.now() < settleUntil) {
+        restoreScroll();
+      }
     });
     observer.observe(article);
   }
 
   function queueInitialLayout() {
+    settleUntil = Date.now() + 8000;
     window.requestAnimationFrame(() => {
       measureDocument();
       restoreScroll();
+
+      const settle = () => {
+        if (userScrolled || Date.now() > settleUntil) return;
+        if (document.documentElement.scrollHeight !== lastMeasuredHeight) {
+          measureDocument();
+        }
+        restoreScroll();
+        window.setTimeout(settle, 120);
+      };
+      window.setTimeout(settle, 120);
+
       waitForImages(article).then(() => {
         measureDocument();
         if (!userScrolled) restoreScroll();
@@ -2005,6 +2102,16 @@
     "scroll",
     () => {
       if (!loaded) return;
+      if (
+        !userScrolled &&
+        savedPage > 1 &&
+        Date.now() < settleUntil &&
+        window.scrollY < 24
+      ) {
+        window.requestAnimationFrame(() => {
+          if (!userScrolled) restoreScroll();
+        });
+      }
       scheduleProgressRender();
       if (isAutoScrollTick) {
         isAutoScrollTick = false;
@@ -2023,7 +2130,13 @@
     { passive: true }
   );
 
-  for (const eventName of ["wheel", "touchmove", "keydown"]) {
+  for (const eventName of [
+    "wheel",
+    "touchmove",
+    "touchstart",
+    "pointerdown",
+    "keydown",
+  ]) {
     window.addEventListener(
       eventName,
       () => {
@@ -2050,6 +2163,15 @@
     }
   });
   window.addEventListener("pagehide", saveOnExit);
+  window.addEventListener("pageshow", (event) => {
+    if (!loaded) return;
+    if (event.persisted || !userScrolled) {
+      window.requestAnimationFrame(() => {
+        measureDocument();
+        restoreScroll();
+      });
+    }
+  });
 
   finishButton.addEventListener("click", async () => {
     finishButton.disabled = true;
@@ -2190,8 +2312,10 @@
       if (statusElement) statusElement.remove();
       loaded = true;
       setStatusUI();
-      await loadHighlights();
       attachResizeObserver();
+      queueInitialLayout();
+
+      await loadHighlights();
 
       try {
         const response = await Shelf.api(`/api/library/${data.id}`, {
@@ -2203,7 +2327,7 @@
             cover: data.cover,
             status: !status || status === "want" ? "reading" : status,
             percent,
-            page: currentPage,
+            page: savedPage > 0 ? savedPage : currentPage,
             page_total: pageTotal,
           }),
         });
@@ -2225,10 +2349,29 @@
       }
 
       setupDownloadButton();
-      queueInitialLayout();
     } catch (error) {
       showError(error.message || "Could not load this book.");
     }
+  }
+
+  if (new URLSearchParams(window.location.search).has("debug")) {
+    const debugEl = document.createElement("div");
+    debugEl.id = "reader-debug";
+    debugEl.style.cssText =
+      "position:fixed;bottom:8px;right:8px;z-index:9999;background:#000d;color:#8f8;font:12px/1.4 monospace;padding:6px 8px;border-radius:6px;white-space:pre;pointer-events:none";
+    document.body.appendChild(debugEl);
+    window.setInterval(() => {
+      debugEl.textContent = [
+        `scrollY=${Math.round(window.scrollY)}`,
+        `savedPage=${savedPage}`,
+        `page=${pageElement ? pageElement.textContent : ""}`,
+        `metricsMax=${Math.round(metricsMax)}`,
+        `markers=${markerTops.length}`,
+        `settleLeft=${Math.max(0, Math.round((settleUntil - Date.now()) / 1000))}`,
+        `userScrolled=${userScrolled}`,
+        `loaded=${loaded}`,
+      ].join("\n");
+    }, 200);
   }
 
   load();

@@ -9,14 +9,34 @@
   const continueSection = document.getElementById("continue-section");
   const continueRow = document.getElementById("continue-row");
   const navCount = document.getElementById("nav-library-count");
+  const genreChips = document.getElementById("genre-chips");
 
   const state = {
     query: "",
     language: languageSelect.value,
+    topic: "",
     nextPage: null,
     loading: false,
+    loadedCount: 0,
     library: new Map(),
   };
+
+  function topicLabel() {
+    if (!genreChips || !state.topic) return "";
+    const chip = genreChips.querySelector(
+      `.genre-chip[data-topic="${CSS.escape(state.topic)}"]`
+    );
+    return chip ? chip.textContent.trim() : state.topic;
+  }
+
+  function updateChips() {
+    if (!genreChips) return;
+    for (const chip of genreChips.querySelectorAll(".genre-chip")) {
+      const active = (chip.dataset.topic || "") === state.topic;
+      chip.classList.toggle("active", active);
+      chip.setAttribute("aria-pressed", String(active));
+    }
+  }
 
   let activeController = null;
   let requestSeq = 0;
@@ -233,15 +253,24 @@
       grid.replaceChildren(skeletons());
       loadMoreBtn.hidden = true;
       resultsCount.textContent = "";
-      resultsTitle.textContent = state.query
-        ? `Results for “${state.query}”`
-        : "Popular now";
+      state.loadedCount = 0;
+      const genre = topicLabel();
+      if (state.query) {
+        resultsTitle.textContent = genre
+          ? `Results for “${state.query}” in ${genre}`
+          : `Results for “${state.query}”`;
+      } else if (genre) {
+        resultsTitle.textContent = genre;
+      } else {
+        resultsTitle.textContent = "Popular now";
+      }
     }
 
     try {
       const params = new URLSearchParams({ page: String(page) });
       if (state.query) params.set("search", state.query);
       if (state.language) params.set("language", state.language);
+      if (state.topic) params.set("topic", state.topic);
 
       const data = await Shelf.api(`/api/books?${params.toString()}`, {
         signal: controller.signal,
@@ -259,9 +288,12 @@
 
       state.nextPage = data.next_page || null;
       loadMoreBtn.hidden = !state.nextPage;
+      state.loadedCount += books.length;
       resultsCount.textContent = data.count
         ? `${Number(data.count).toLocaleString()} books`
-        : "";
+        : state.loadedCount
+          ? `${state.loadedCount} books shown`
+          : "";
 
       if (!books.length) {
         if (reset) {
@@ -313,6 +345,20 @@
     state.language = languageSelect.value;
     loadBooks(true);
   });
+
+  if (genreChips) {
+    genreChips.addEventListener("click", (event) => {
+      const chip = event.target.closest(".genre-chip");
+      if (!chip) return;
+      const next = chip.dataset.topic || "";
+      state.topic = state.topic === next ? "" : next;
+      state.query = searchInput.value.trim();
+      state.language = languageSelect.value;
+      updateChips();
+      loadBooks(true);
+    });
+    updateChips();
+  }
 
   loadMoreBtn.addEventListener("click", () => loadBooks(false));
 

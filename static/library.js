@@ -6,18 +6,111 @@
   const uploadInput = document.getElementById("upload-book-input");
   const syncNowBtn = document.getElementById("sync-now-btn");
   const syncStatusLabel = document.getElementById("sync-status-label");
+  const syncPanel = document.getElementById("sync-panel");
+  const syncDot = document.getElementById("sync-dot");
+  const syncStateText = document.getElementById("sync-state-text");
+  const syncStateBadge = document.getElementById("sync-state-badge");
+  const syncDeviceList = document.getElementById("sync-device-list");
+  const syncError = document.getElementById("sync-error");
+  let syncBusy = false;
+
+  function relativeTime(iso) {
+    if (!iso) return "";
+    const stamp = Date.parse(iso);
+    if (!Number.isFinite(stamp)) return "";
+    const minutes = Math.round((Date.now() - stamp) / 60000);
+    if (minutes < 1) return "just now";
+    if (minutes < 60) return `${minutes}m ago`;
+    const hours = Math.round(minutes / 60);
+    if (hours < 24) return `${hours}h ago`;
+    return `${Math.round(hours / 24)}d ago`;
+  }
+
+  function renderSyncStatus(data) {
+    if (!syncPanel || !data) return;
+    syncPanel.hidden = false;
+    const state = data.state || "idle";
+    const devices = Array.isArray(data.devices) ? data.devices : [];
+    const labels = {
+      synced: "Synced",
+      local: "Saved locally — push failed",
+      error: "Sync error",
+      syncing: "Syncing…",
+      idle: "Not synced yet",
+    };
+
+    if (syncDot) syncDot.className = `sync-dot ${state}`;
+    if (syncStateText) {
+      syncStateText.textContent = `${labels[state] || state}${
+        devices.length
+          ? ` · ${devices.length} device${devices.length === 1 ? "" : "s"}`
+          : ""
+      }`;
+    }
+    if (syncStateBadge) {
+      const last = data.last_synced_at ? relativeTime(data.last_synced_at) : "";
+      syncStateBadge.textContent = last;
+      syncStateBadge.hidden = !last;
+    }
+
+    if (syncDeviceList) {
+      syncDeviceList.replaceChildren();
+      const sorted = [...devices].sort((a, b) =>
+        String(b.exported_at || "").localeCompare(String(a.exported_at || ""))
+      );
+      for (const device of sorted) {
+        const item = document.createElement("li");
+        item.className = "sync-device";
+        if (device.device_id === data.device_id) {
+          item.classList.add("current");
+        }
+        const name = document.createElement("span");
+        name.className = "sync-device-name";
+        name.textContent =
+          device.device_id === data.device_id
+            ? `${device.device_id} (this device)`
+            : device.device_id;
+        const meta = document.createElement("span");
+        meta.className = "sync-device-meta";
+        const parts = [];
+        if (device.books !== undefined) parts.push(`${device.books} books`);
+        const when = relativeTime(device.exported_at || device.file_modified_at);
+        if (when) parts.push(when);
+        if (device.error) parts.push(device.error);
+        meta.textContent = parts.join(" · ");
+        item.append(name, meta);
+        syncDeviceList.appendChild(item);
+      }
+    }
+
+    if (syncError) {
+      const message =
+        data.last_push_error ||
+        data.last_error ||
+        data.last_pull_error ||
+        "";
+      syncError.textContent = message;
+      syncError.hidden = !message;
+    }
+
+    if (syncStatusLabel) {
+      const count = devices.length;
+      syncStatusLabel.textContent = count
+        ? `${labels[state] || state} · ${count} device${count === 1 ? "" : "s"}`
+        : labels[state] || state;
+    }
+  }
 
   async function triggerSync(manual = false) {
+    if (syncBusy) return;
+    syncBusy = true;
     if (syncNowBtn && manual) {
       syncNowBtn.disabled = true;
       syncNowBtn.textContent = "Syncing…";
     }
     try {
       const result = await Shelf.api("/api/sync", { method: "POST" });
-      if (syncStatusLabel && result && result.devices) {
-        const count = result.devices.length;
-        syncStatusLabel.textContent = `synced across ${count} device${count === 1 ? "" : "s"} (${ result.device_id })`;
-      }
+      renderSyncStatus(result);
       if (result && (result.merged_books > 0 || result.merged_highlights > 0)) {
         Shelf.toast("Pulled latest reading progress from your other laptop");
         setTimeout(() => window.location.reload(), 400);
@@ -31,6 +124,7 @@
         Shelf.toast(error.message || "Could not sync right now.");
       }
     } finally {
+      syncBusy = false;
       if (syncNowBtn && manual) {
         syncNowBtn.disabled = false;
         syncNowBtn.textContent = "Sync devices";
@@ -48,14 +142,19 @@
     triggerSync(false);
   } else {
     Shelf.api("/api/sync/status")
-      .then((res) => {
-        if (syncStatusLabel && res && res.devices) {
-          const count = res.devices.length;
-          syncStatusLabel.textContent = `synced across ${count} device${count === 1 ? "" : "s"} (${res.device_id})`;
-        }
-      })
+      .then((res) => renderSyncStatus(res))
       .catch(() => {});
   }
+
+  window.setInterval(() => {
+    if (!document.hidden && navigator.onLine) triggerSync(false);
+  }, 5 * 60 * 1000);
+  window.addEventListener("online", () => triggerSync(false));
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && navigator.onLine) {
+      triggerSync(false);
+    }
+  });
 
   if (uploadBtn && uploadInput) {
     uploadBtn.addEventListener("click", () => uploadInput.click());
