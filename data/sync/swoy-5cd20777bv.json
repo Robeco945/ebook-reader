@@ -1,7 +1,7 @@
 {
   "version": 1,
   "device_id": "swoy-5cd20777bv",
-  "exported_at": "2026-11-11T13:02:26.194+00:00",
+  "exported_at": "2026-11-11T13:11:07.681+00:00",
   "profiles": [
     {
       "name": "Reader",
@@ -390,14 +390,14 @@
       "author": "Charlotte Perkins Gilman",
       "cover": "https://www.gutenberg.org/cache/epub/1952/pg1952.cover.medium.jpg",
       "status": "reading",
-      "percent": 47.5,
-      "page": 14,
+      "percent": 71.8,
+      "page": 21,
       "page_total": 31,
       "bookmark_word": null,
       "bookmark_text": null,
       "rating": null,
       "added_at": "2026-10-30T10:39:03.866+00:00",
-      "updated_at": "2026-11-11T12:06:57.948+00:00",
+      "updated_at": "2026-11-11T13:10:53.836+00:00",
       "finished_at": null
     },
     {
