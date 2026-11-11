@@ -1,7 +1,7 @@
 {
   "version": 1,
   "device_id": "swoy-5cd20777bv",
-  "exported_at": "2026-11-11T11:43:35.062+00:00",
+  "exported_at": "2026-11-11T11:44:11.265+00:00",
   "profiles": [
     {
       "name": "Reader",
@@ -32,15 +32,15 @@
       "title": "The Communist Manifesto",
       "author": "Karl Marx, Friedrich Engels",
       "cover": "https://www.gutenberg.org/cache/epub/61/pg61.cover.medium.jpg",
-      "status": "reading",
-      "percent": 2.5,
-      "page": 1,
+      "status": "want",
+      "percent": 0.0,
+      "page": null,
       "page_total": 49,
       "bookmark_word": null,
       "bookmark_text": null,
       "rating": null,
       "added_at": "2026-11-11T11:10:27.640+00:00",
-      "updated_at": "2026-11-11T11:38:14.035+00:00",
+      "updated_at": "2026-11-11T11:44:04.146+00:00",
       "finished_at": null
     },
     {
@@ -117,15 +117,15 @@
       "title": "Notes from the Underground",
       "author": "Fyodor Dostoyevsky",
       "cover": "https://www.gutenberg.org/cache/epub/600/pg600.cover.small.jpg",
-      "status": "reading",
-      "percent": 1.8,
-      "page": 1,
+      "status": "want",
+      "percent": 0.0,
+      "page": null,
       "page_total": 158,
       "bookmark_word": null,
       "bookmark_text": null,
       "rating": null,
       "added_at": "2026-10-30T15:26:09.175+00:00",
-      "updated_at": "2026-11-11T11:40:17.175+00:00",
+      "updated_at": "2026-11-11T11:44:02.349+00:00",
       "finished_at": null
     },
     {
@@ -236,15 +236,15 @@
       "title": "The Prince",
       "author": "Niccolò Machiavelli",
       "cover": "https://www.gutenberg.org/cache/epub/1232/pg1232.cover.medium.jpg",
-      "status": "reading",
-      "percent": 1.9,
-      "page": 2,
+      "status": "want",
+      "percent": 0.0,
+      "page": null,
       "page_total": 177,
       "bookmark_word": null,
       "bookmark_text": null,
       "rating": null,
       "added_at": "2026-11-02T20:12:52.571+00:00",
-      "updated_at": "2026-11-11T11:40:18.995+00:00",
+      "updated_at": "2026-11-11T11:43:57.208+00:00",
       "finished_at": null
     },
     {
@@ -397,7 +397,7 @@
       "bookmark_text": null,
       "rating": null,
       "added_at": "2026-10-30T10:39:03.866+00:00",
-      "updated_at": "2026-11-11T11:43:03.042+00:00",
+      "updated_at": "2026-11-11T11:43:54.350+00:00",
       "finished_at": null
     },
     {
@@ -780,15 +780,15 @@
       "title": "The Red Book: A Reader's Edition: A Reader's Edition (Philemon)",
       "author": "C. G. Jung",
       "cover": "",
-      "status": "reading",
-      "percent": 0.7,
-      "page": 3,
+      "status": "want",
+      "percent": 0.0,
+      "page": null,
       "page_total": 776,
       "bookmark_word": null,
       "bookmark_text": null,
       "rating": null,
       "added_at": "2026-11-11T10:08:35.621+00:00",
-      "updated_at": "2026-11-11T11:38:12.132+00:00",
+      "updated_at": "2026-11-11T11:44:06.341+00:00",
       "finished_at": null
     }
   ],
