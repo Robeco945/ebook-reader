@@ -1,7 +1,7 @@
 {
   "version": 1,
   "device_id": "swoy-5cd20777bv",
-  "exported_at": "2026-11-11T12:05:29.146+00:00",
+  "exported_at": "2026-11-11T12:06:08.018+00:00",
   "profiles": [
     {
       "name": "Reader",
@@ -388,7 +388,7 @@
       "book_id": 1952,
       "title": "The Yellow Wallpaper",
       "author": "Charlotte Perkins Gilman",
-      "cover": "",
+      "cover": "https://www.gutenberg.org/cache/epub/1952/pg1952.cover.medium.jpg",
       "status": "reading",
       "percent": 47.5,
       "page": 14,
@@ -397,7 +397,7 @@
       "bookmark_text": null,
       "rating": null,
       "added_at": "2026-10-30T10:39:03.866+00:00",
-      "updated_at": "2026-11-11T12:05:15.432+00:00",
+      "updated_at": "2026-11-11T12:05:54.037+00:00",
       "finished_at": null
     },
     {
