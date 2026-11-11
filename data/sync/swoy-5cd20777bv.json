@@ -1,7 +1,7 @@
 {
   "version": 1,
   "device_id": "swoy-5cd20777bv",
-  "exported_at": "2026-11-11T10:52:32.212+00:00",
+  "exported_at": "2026-11-11T10:53:59.846+00:00",
   "profiles": [
     {
       "name": "Reader",
@@ -466,6 +466,23 @@
       "rating": null,
       "added_at": "2026-11-11T10:08:35.621+00:00",
       "updated_at": "2026-11-11T10:43:54.862+00:00",
+      "finished_at": null
+    },
+    {
+      "profile": "Reader",
+      "book_id": 10000002,
+      "title": "LETTERS TO MILENA BY FRANZ KAFKA",
+      "author": "Unknown",
+      "cover": "/covers/10000002",
+      "status": "reading",
+      "percent": 0.0,
+      "page": 1,
+      "page_total": 1,
+      "bookmark_word": null,
+      "bookmark_text": null,
+      "rating": null,
+      "added_at": "2026-11-11T10:53:42.543+00:00",
+      "updated_at": "2026-11-11T10:53:58.075+00:00",
       "finished_at": null
     }
   ],
