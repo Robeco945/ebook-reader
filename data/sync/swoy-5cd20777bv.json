@@ -1,7 +1,7 @@
 {
   "version": 1,
   "device_id": "swoy-5cd20777bv",
-  "exported_at": "2026-11-11T10:55:06.323+00:00",
+  "exported_at": "2026-11-11T11:11:03.954+00:00",
   "profiles": [
     {
       "name": "Reader",
@@ -9,6 +9,23 @@
     }
   ],
   "library": [
+    {
+      "profile": "Reader",
+      "book_id": 61,
+      "title": "The Communist Manifesto",
+      "author": "Karl Marx and Friedrich Engels",
+      "cover": "https://www.gutenberg.org/cache/epub/61/pg61.cover.small.jpg",
+      "status": "want",
+      "percent": 0.0,
+      "page": null,
+      "page_total": 49,
+      "bookmark_word": null,
+      "bookmark_text": null,
+      "rating": null,
+      "added_at": "2026-11-11T11:10:27.640+00:00",
+      "updated_at": "2026-11-11T11:10:27.640+00:00",
+      "finished_at": null
+    },
     {
       "profile": "Reader",
       "book_id": 135,
@@ -228,6 +245,23 @@
       "rating": null,
       "added_at": "2026-10-30T10:40:13.439+00:00",
       "updated_at": "2026-10-30T10:40:13.439+00:00",
+      "finished_at": null
+    },
+    {
+      "profile": "Reader",
+      "book_id": 1656,
+      "title": "Apology",
+      "author": "Plato",
+      "cover": "https://www.gutenberg.org/cache/epub/1656/pg1656.cover.small.jpg",
+      "status": "want",
+      "percent": 0.0,
+      "page": null,
+      "page_total": 65,
+      "bookmark_word": null,
+      "bookmark_text": null,
+      "rating": null,
+      "added_at": "2026-11-11T11:10:35.177+00:00",
+      "updated_at": "2026-11-11T11:10:35.177+00:00",
       "finished_at": null
     },
     {
