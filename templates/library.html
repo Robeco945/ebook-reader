@@ -7,9 +7,12 @@
   <div class="page-head">
     <div>
       <h1>My library</h1>
-      <p class="page-subtitle">{{ counts.all }} {% if counts.all == 1 %}book{% else %}books{% endif %} · progress saved on this server</p>
+      <p class="page-subtitle">{{ counts.all }} {% if counts.all == 1 %}book{% else %}books{% endif %} · <span id="sync-status-label">progress synced via GitHub</span></p>
     </div>
     <div class="head-actions">
+      <input type="file" id="upload-book-input" accept=".epub,.txt,.text,.md,.html,.htm" hidden>
+      <button type="button" class="btn btn-primary" id="upload-book-btn">Upload EPUB / TXT</button>
+      <button type="button" class="btn" id="sync-now-btn" title="Pull and push reading progress across laptops">Sync devices</button>
       <a class="btn" href="{{ url_for('downloads') }}">Downloads</a>
       {% if books %}
       <a class="btn" href="{{ url_for('export_library') }}">Export CSV</a>
@@ -28,7 +31,7 @@
 
   <div class="library-grid" id="library-grid">
     {% for book in books %}
-    <article class="library-card" data-id="{{ book.book_id }}" data-status="{{ book.status }}">
+    <article class="library-card" data-id="{{ book.book_id }}" data-status="{{ book.status }}" data-percent="{{ '%.0f'|format(book.percent) }}"{% if not book.page_total %} data-needs-pages="1"{% endif %}>
       <a class="library-cover" href="{{ url_for('read', book_id=book.book_id) }}" aria-label="Read {{ book.title }}">
         <div class="cover-wrap">
           <div class="cover-fallback" style="--hue: {{ cover_hue(book.title) }}"><span>{{ book.title[:1]|upper }}</span></div>
@@ -42,9 +45,12 @@
         <div class="library-meta">
           <span>{{ book.author }}</span>
           <span class="status-badge">{{ statuses[book.status] }}</span>
-          <span>
-            {% if book.page and book.page_total %}Page {{ book.page }} / {{ book.page_total }} · {% endif %}{{ '%.0f'|format(book.percent) }}% read
+          <span data-page-meta>
+            {% if book.page and book.page_total %}Page {{ book.page }} / {{ book.page_total }} · {% elif book.page_total %}{{ book.page_total }} page{% if book.page_total != 1 %}s{% endif %} · {% endif %}{{ '%.0f'|format(book.percent) }}% read
           </span>
+          {% if book.bookmark_word is not none %}
+          <span class="bookmark-meta-badge" title="{{ book.bookmark_text or 'Bookmarked line' }}">Bookmarked{% if book.bookmark_text %}: “{{ book.bookmark_text }}”{% endif %}</span>
+          {% endif %}
           {% if book.finished_at %}
           <span>Finished {{ book.finished_at|nicedate }}</span>
           {% endif %}

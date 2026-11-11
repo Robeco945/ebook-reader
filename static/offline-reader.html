@@ -24,6 +24,40 @@
       </p>
     </div>
     <div class="reader-actions">
+      <div class="auto-reader-group" title="Auto-scroll reader">
+        <button type="button" class="icon-btn" id="auto-read-btn" aria-label="Start auto reader" title="Start auto reader" aria-pressed="false">
+          <svg class="icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14z"></path>
+          </svg>
+          <svg class="icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" hidden>
+            <path d="M6 5h4v14H6V5zm8 0h4v14h-4V5z"></path>
+          </svg>
+        </button>
+        <label class="rpm-control" for="auto-read-rpm" title="Auto-scroll speed (words per minute)">
+          <input type="number" id="auto-read-rpm" class="rpm-input" min="1" max="2000" step="10" value="200" aria-label="Auto reader RPM">
+          <span>RPM</span>
+        </label>
+      </div>
+      <button type="button" class="btn rsvp-trigger-btn" id="rsvp-btn" title="Open RSVP speed reader">RSVP</button>
+      <button type="button" class="icon-btn" id="search-btn" aria-label="Search in book" title="Search in book (Ctrl+F)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.3-4.3"></path>
+        </svg>
+      </button>
+      <button type="button" class="icon-btn" id="highlights-btn" aria-label="Highlights and notes" title="Highlights and notes">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 20h9"></path>
+          <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+        </svg>
+        <span class="badge-dot" id="highlights-count" hidden>0</span>
+      </button>
+      <button type="button" class="icon-btn" id="bookmark-btn" aria-label="Bookmark a line" title="Mark the exact line you left off on" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+        </svg>
+      </button>
+      <button type="button" class="btn bookmark-jump-btn" id="bookmark-jump-btn" hidden title="Jump to bookmarked line">Line mark</button>
       <button type="button" class="icon-btn" id="font-down" aria-label="Decrease text size" title="Decrease text size">A&#8722;</button>
       <button type="button" class="icon-btn" id="font-up" aria-label="Increase text size" title="Increase text size">A+</button>
       <button type="button" class="btn finish-btn" id="finish-btn">Mark finished</button>
@@ -31,16 +65,97 @@
     <div class="reader-progress" aria-hidden="true"><span id="reader-progress-fill"></span></div>
   </header>
 
+  <div class="bookmark-mode-banner" id="bookmark-mode-banner" hidden>
+    <span>Tap the exact line where you left off to place your bookmark</span>
+    <button type="button" class="btn bookmark-cancel-btn" id="bookmark-cancel-btn">Cancel</button>
+  </div>
+
   <main class="reader-main">
     <div class="reader-status" id="reader-status">
       <span class="spinner" aria-hidden="true"></span>
       <p>Loading offline book…</p>
     </div>
     <article class="book-content" id="book"></article>
-    <footer class="reader-source">
+    <footer class="reader-source" id="reader-source-wrap">
       <a id="reader-source" href="https://www.gutenberg.org" target="_blank" rel="noopener">Read on Project Gutenberg</a>
     </footer>
   </main>
+
+  <aside class="reader-drawer" id="reader-drawer" hidden aria-label="Reader tools">
+    <div class="drawer-header">
+      <div class="drawer-tabs">
+        <button type="button" class="drawer-tab active" data-drawer-tab="search" id="drawer-tab-search">Search</button>
+        <button type="button" class="drawer-tab" data-drawer-tab="highlights" id="drawer-tab-highlights">Highlights &amp; Notes</button>
+      </div>
+      <button type="button" class="icon-btn" id="drawer-close-btn" aria-label="Close panel">&times;</button>
+    </div>
+
+    <div class="drawer-body" id="drawer-panel-search">
+      <form class="drawer-search-form" id="book-search-form">
+        <input type="search" id="book-search-input" placeholder="Find words or quotes in this book…" autocomplete="off">
+        <button type="submit" class="btn btn-primary">Find</button>
+      </form>
+      <p class="drawer-meta" id="book-search-summary"></p>
+      <div class="drawer-list" id="book-search-results"></div>
+    </div>
+
+    <div class="drawer-body" id="drawer-panel-highlights" hidden>
+      <div class="drawer-toolbar">
+        <span class="drawer-meta" id="highlights-summary">Select any text in the book to highlight or add a note.</span>
+        <button type="button" class="btn btn-sm" id="export-highlights-btn" hidden>Export</button>
+      </div>
+      <div class="drawer-list" id="highlights-list"></div>
+    </div>
+  </aside>
+
+  <div class="selection-popover" id="selection-popover" hidden role="dialog" aria-label="Text actions">
+    <div class="selection-actions-row">
+      <div class="color-swatches" aria-label="Highlight color">
+        <button type="button" class="swatch swatch-amber" data-hl-color="amber" title="Highlight amber" aria-label="Highlight amber"></button>
+        <button type="button" class="swatch swatch-sage" data-hl-color="sage" title="Highlight green" aria-label="Highlight green"></button>
+        <button type="button" class="swatch swatch-sky" data-hl-color="sky" title="Highlight blue" aria-label="Highlight blue"></button>
+        <button type="button" class="swatch swatch-rose" data-hl-color="rose" title="Highlight pink" aria-label="Highlight pink"></button>
+      </div>
+      <button type="button" class="popover-btn" id="sel-note-btn">Note</button>
+      <button type="button" class="popover-btn" id="sel-define-btn">Define</button>
+      <button type="button" class="popover-btn" id="sel-rsvp-btn">RSVP</button>
+    </div>
+    <div class="selection-note-box" id="selection-note-box" hidden>
+      <textarea id="selection-note-input" rows="2" placeholder="Write a margin note for this passage…"></textarea>
+      <div class="selection-note-actions">
+        <button type="button" class="btn btn-sm btn-primary" id="selection-note-save">Save note</button>
+      </div>
+    </div>
+    <div class="selection-dict-box" id="selection-dict-box" hidden></div>
+  </div>
+
+  <div class="rsvp-modal" id="rsvp-modal" hidden role="dialog" aria-modal="true" aria-label="RSVP Speed Reader">
+    <div class="rsvp-card">
+      <div class="rsvp-header">
+        <span class="rsvp-title">RSVP Speed Reader</span>
+        <span class="rsvp-meta" id="rsvp-progress-meta">Page 1</span>
+        <button type="button" class="icon-btn" id="rsvp-close-btn" aria-label="Close speed reader">&times;</button>
+      </div>
+      <div class="rsvp-stage">
+        <div class="rsvp-guide-top" aria-hidden="true"></div>
+        <div class="rsvp-word" id="rsvp-word">
+          <span class="rsvp-left" id="rsvp-left"></span><span class="rsvp-pivot" id="rsvp-pivot">Ready</span><span class="rsvp-right" id="rsvp-right"></span>
+        </div>
+        <div class="rsvp-guide-bottom" aria-hidden="true"></div>
+      </div>
+      <p class="rsvp-context" id="rsvp-context"></p>
+      <div class="rsvp-controls">
+        <button type="button" class="btn" id="rsvp-prev-btn" title="Back 15 words">&#8592; 15</button>
+        <button type="button" class="btn btn-primary rsvp-play-btn" id="rsvp-play-btn">Play</button>
+        <button type="button" class="btn" id="rsvp-next-btn" title="Forward 15 words">15 &#8594;</button>
+        <label class="rsvp-rpm-wrap" for="rsvp-rpm-input">
+          <input type="number" id="rsvp-rpm-input" min="30" max="1500" step="10" value="250">
+          <span>RPM</span>
+        </label>
+        <button type="button" class="btn" id="rsvp-bookmark-close-btn" title="Bookmark this exact line and exit">Bookmark &amp; exit</button>
+      </div>
+    </div>
+  </div>
 
   <script id="reader-data" type="application/json">{"offline": true, "id": 0, "title": "", "author": "", "cover": "", "status": null, "percent": 0, "gutenberg_url": "https://www.gutenberg.org"}</script>
   <script src="/static/offline-db.js" defer></script>

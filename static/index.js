@@ -173,7 +173,9 @@
       const pageLabel =
         book.page && book.page_total
           ? `Page ${book.page} / ${book.page_total} · `
-          : "";
+          : book.page_total
+            ? `${book.page_total} pages · `
+            : "";
       label.textContent = `${pageLabel}${Math.round(book.percent)}% read`;
 
       info.append(title, author, track, label);

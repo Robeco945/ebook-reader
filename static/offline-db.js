@@ -145,6 +145,14 @@ window.ShelfOffline = (() => {
               status: entry.status || undefined,
               page: entry.page,
               page_total: entry.page_total,
+              bookmark_word:
+                entry.bookmark_word !== undefined
+                  ? entry.bookmark_word
+                  : undefined,
+              bookmark_text:
+                entry.bookmark_text !== undefined
+                  ? entry.bookmark_text
+                  : undefined,
             }),
           });
         } catch (_error) {
@@ -168,6 +176,8 @@ window.ShelfOffline = (() => {
             status: payload.book.status,
             page: payload.book.page,
             page_total: payload.book.page_total,
+            bookmark_word: payload.book.bookmark_word,
+            bookmark_text: payload.book.bookmark_text,
             pending: false,
             updatedAt: Date.now(),
           });

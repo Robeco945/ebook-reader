@@ -99,20 +99,25 @@
 
       const progressLabel = card.querySelector(".download-progress");
       const saved = progressById.get(book.id);
+      const totalPages = (saved && saved.page_total) || book.page_total || null;
       if (saved && saved.status === "finished") {
-        progressLabel.textContent = saved.page_total
-          ? `Finished · ${saved.page_total} pages`
+        progressLabel.textContent = totalPages
+          ? `Finished · ${totalPages} pages`
           : "Finished";
       } else if (saved) {
         const pageLabel =
-          saved.page && saved.page_total
-            ? `Page ${saved.page} / ${saved.page_total} · `
-            : "";
+          saved.page && totalPages
+            ? `Page ${saved.page} / ${totalPages} · `
+            : totalPages
+              ? `${totalPages} pages · `
+              : "";
         progressLabel.textContent = `${pageLabel}${Math.round(
           saved.percent || 0
         )}% read`;
       } else {
-        progressLabel.textContent = "Not started";
+        progressLabel.textContent = totalPages
+          ? `${totalPages} pages · Not started`
+          : "Not started";
       }
 
       for (const link of card.querySelectorAll(".download-open")) {
