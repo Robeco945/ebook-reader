@@ -1,7 +1,7 @@
 {
   "version": 1,
   "device_id": "swoy-5cd20777bv",
-  "exported_at": "2026-11-11T12:06:49.040+00:00",
+  "exported_at": "2026-11-11T12:07:32.065+00:00",
   "profiles": [
     {
       "name": "Reader",
@@ -135,14 +135,14 @@
       "author": "Charles Dickens",
       "cover": "https://www.gutenberg.org/cache/epub/766/pg766.cover.medium.jpg",
       "status": "reading",
-      "percent": 25.0,
+      "percent": 25.1,
       "page": 300,
       "page_total": 1194,
       "bookmark_word": null,
       "bookmark_text": null,
       "rating": null,
       "added_at": "2026-10-30T10:56:48.494+00:00",
-      "updated_at": "2026-11-11T12:06:47.224+00:00",
+      "updated_at": "2026-11-11T12:07:04.663+00:00",
       "finished_at": null
     },
     {
@@ -397,7 +397,7 @@
       "bookmark_text": null,
       "rating": null,
       "added_at": "2026-10-30T10:39:03.866+00:00",
-      "updated_at": "2026-11-11T12:05:54.037+00:00",
+      "updated_at": "2026-11-11T12:06:57.948+00:00",
       "finished_at": null
     },
     {
@@ -652,7 +652,7 @@
       "bookmark_text": null,
       "rating": null,
       "added_at": "2026-11-02T20:38:51.544+00:00",
-      "updated_at": "2026-11-10T20:16:29.440+00:00",
+      "updated_at": "2026-11-11T12:07:18.184+00:00",
       "finished_at": null
     },
     {
