@@ -1,7 +1,7 @@
 {
   "version": 1,
   "device_id": "swoy-5cd20777bv",
-  "exported_at": "2026-11-11T11:59:47.233+00:00",
+  "exported_at": "2026-11-11T12:00:13.997+00:00",
   "profiles": [
     {
       "name": "Reader",
@@ -142,7 +142,7 @@
       "bookmark_text": null,
       "rating": null,
       "added_at": "2026-10-30T10:56:48.494+00:00",
-      "updated_at": "2026-11-11T11:59:38.335+00:00",
+      "updated_at": "2026-11-11T12:00:13.990+00:00",
       "finished_at": null
     },
     {
