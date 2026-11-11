@@ -1,7 +1,7 @@
 {
   "version": 1,
   "device_id": "swoy-5cd20777bv",
-  "exported_at": "2026-11-11T10:43:13.633+00:00",
+  "exported_at": "2026-11-11T10:43:24.337+00:00",
   "profiles": [
     {
       "name": "Reader",
@@ -475,14 +475,14 @@
       "author": "Unknown",
       "cover": "/covers/10000001",
       "status": "reading",
-      "percent": 0.0,
+      "percent": 1.3,
       "page": 1,
       "page_total": 1,
       "bookmark_word": null,
       "bookmark_text": null,
       "rating": null,
       "added_at": "2026-11-11T10:43:00.075+00:00",
-      "updated_at": "2026-11-11T10:43:13.628+00:00",
+      "updated_at": "2026-11-11T10:43:24.309+00:00",
       "finished_at": null
     }
   ],
