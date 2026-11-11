@@ -1,7 +1,7 @@
 {
   "version": 1,
   "device_id": "swoy-5cd20777bv",
-  "exported_at": "2026-11-11T11:13:46.050+00:00",
+  "exported_at": "2026-11-11T11:14:28.047+00:00",
   "profiles": [
     {
       "name": "Reader",
@@ -16,14 +16,14 @@
       "author": "Karl Marx, Friedrich Engels",
       "cover": "https://www.gutenberg.org/cache/epub/61/pg61.cover.medium.jpg",
       "status": "reading",
-      "percent": 1.7,
+      "percent": 2.5,
       "page": 1,
       "page_total": 49,
       "bookmark_word": null,
       "bookmark_text": null,
       "rating": null,
       "added_at": "2026-11-11T11:10:27.640+00:00",
-      "updated_at": "2026-11-11T11:13:46.045+00:00",
+      "updated_at": "2026-11-11T11:13:57.268+00:00",
       "finished_at": null
     },
     {
@@ -137,7 +137,7 @@
       "status": "want",
       "percent": 0.0,
       "page": null,
-      "page_total": null,
+      "page_total": 99,
       "bookmark_word": null,
       "bookmark_text": null,
       "rating": null,
