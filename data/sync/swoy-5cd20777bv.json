@@ -1,7 +1,7 @@
 {
   "version": 1,
   "device_id": "swoy-5cd20777bv",
-  "exported_at": "2026-11-11T11:11:03.954+00:00",
+  "exported_at": "2026-11-11T11:13:28.270+00:00",
   "profiles": [
     {
       "name": "Reader",
@@ -13,17 +13,17 @@
       "profile": "Reader",
       "book_id": 61,
       "title": "The Communist Manifesto",
-      "author": "Karl Marx and Friedrich Engels",
-      "cover": "https://www.gutenberg.org/cache/epub/61/pg61.cover.small.jpg",
-      "status": "want",
-      "percent": 0.0,
-      "page": null,
+      "author": "Karl Marx, Friedrich Engels",
+      "cover": "https://www.gutenberg.org/cache/epub/61/pg61.cover.medium.jpg",
+      "status": "reading",
+      "percent": 0.8,
+      "page": 1,
       "page_total": 49,
       "bookmark_word": null,
       "bookmark_text": null,
       "rating": null,
       "added_at": "2026-11-11T11:10:27.640+00:00",
-      "updated_at": "2026-11-11T11:10:27.640+00:00",
+      "updated_at": "2026-11-11T11:13:28.265+00:00",
       "finished_at": null
     },
     {
@@ -126,6 +126,23 @@
       "rating": null,
       "added_at": "2026-10-30T10:39:39.527+00:00",
       "updated_at": "2026-10-30T10:39:39.527+00:00",
+      "finished_at": null
+    },
+    {
+      "profile": "Reader",
+      "book_id": 901,
+      "title": "The Jew of Malta",
+      "author": "Christopher Marlowe",
+      "cover": "https://www.gutenberg.org/cache/epub/901/pg901.cover.small.jpg",
+      "status": "want",
+      "percent": 0.0,
+      "page": null,
+      "page_total": null,
+      "bookmark_word": null,
+      "bookmark_text": null,
+      "rating": null,
+      "added_at": "2026-11-11T11:13:03.294+00:00",
+      "updated_at": "2026-11-11T11:13:03.294+00:00",
       "finished_at": null
     },
     {
@@ -398,6 +415,23 @@
       "rating": null,
       "added_at": "2026-10-30T10:38:23.861+00:00",
       "updated_at": "2026-10-30T10:38:23.861+00:00",
+      "finished_at": null
+    },
+    {
+      "profile": "Reader",
+      "book_id": 3735,
+      "title": "The Inspector-General",
+      "author": "Nikolai Vasilevich Gogol",
+      "cover": "https://www.gutenberg.org/cache/epub/3735/pg3735.cover.small.jpg",
+      "status": "want",
+      "percent": 0.0,
+      "page": null,
+      "page_total": 109,
+      "bookmark_word": null,
+      "bookmark_text": null,
+      "rating": null,
+      "added_at": "2026-11-11T11:12:59.801+00:00",
+      "updated_at": "2026-11-11T11:12:59.801+00:00",
       "finished_at": null
     },
     {
