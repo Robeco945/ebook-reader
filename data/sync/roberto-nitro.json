@@ -1,7 +1,7 @@
 {
   "version": 1,
   "device_id": "roberto-nitro",
-  "exported_at": "2026-11-11T11:33:24.932+00:00",
+  "exported_at": "2026-11-11T11:41:27.997+00:00",
   "profiles": [
     {
       "name": "Reader",
@@ -142,7 +142,7 @@
       "bookmark_text": null,
       "rating": null,
       "added_at": "2026-10-30T10:56:48.494+00:00",
-      "updated_at": "2026-11-11T10:37:36.556+00:00",
+      "updated_at": "2026-11-11T11:41:26.825+00:00",
       "finished_at": null
     },
     {
@@ -390,14 +390,14 @@
       "author": "Charlotte Perkins Gilman",
       "cover": "https://www.gutenberg.org/cache/epub/1952/pg1952.cover.medium.jpg",
       "status": "reading",
-      "percent": 47.1,
+      "percent": 47.5,
       "page": 14,
       "page_total": 31,
       "bookmark_word": null,
       "bookmark_text": null,
       "rating": null,
       "added_at": "2026-10-30T10:39:03.866+00:00",
-      "updated_at": "2026-11-11T10:03:53.378+00:00",
+      "updated_at": "2026-11-11T11:41:03.863+00:00",
       "finished_at": null
     },
     {
