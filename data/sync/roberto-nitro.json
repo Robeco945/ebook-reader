@@ -1,7 +1,7 @@
 {
   "version": 1,
   "device_id": "roberto-nitro",
-  "exported_at": "2026-11-19T06:41:15.977+00:00",
+  "exported_at": "2026-11-19T06:43:27.221+00:00",
   "profiles": [
     {
       "name": "Reader",
@@ -24,7 +24,8 @@
       "rating": null,
       "added_at": "2026-11-02T22:47:35.948+00:00",
       "updated_at": "2026-11-02T22:47:35.948+00:00",
-      "finished_at": null
+      "finished_at": null,
+      "progress_revision": 0
     },
     {
       "profile": "Reader",
@@ -41,7 +42,8 @@
       "rating": null,
       "added_at": "2026-11-02T20:15:54.000+00:00",
       "updated_at": "2026-11-11T11:44:04.146+00:00",
-      "finished_at": null
+      "finished_at": null,
+      "progress_revision": 0
     },
     {
       "profile": "Reader",
@@ -58,7 +60,8 @@
       "rating": null,
       "added_at": "2026-11-02T19:25:03.987+00:00",
       "updated_at": "2026-11-02T19:25:03.987+00:00",
-      "finished_at": null
+      "finished_at": null,
+      "progress_revision": 0
     },
     {
       "profile": "Reader",
@@ -75,7 +78,8 @@
       "rating": null,
       "added_at": "2026-10-30T13:15:39.579+00:00",
       "updated_at": "2026-10-30T13:15:39.579+00:00",
-      "finished_at": null
+      "finished_at": null,
+      "progress_revision": 0
     },
     {
       "profile": "Reader",
@@ -92,7 +96,8 @@
       "rating": null,
       "added_at": "2026-10-30T13:08:42.387+00:00",
       "updated_at": "2026-10-30T13:08:42.387+00:00",
-      "finished_at": null
+      "finished_at": null,
+      "progress_revision": 0
     },
     {
       "profile": "Reader",
@@ -109,7 +114,8 @@
       "rating": null,
       "added_at": "2026-10-30T10:38:29.856+00:00",
       "updated_at": "2026-10-30T10:38:29.856+00:00",
-      "finished_at": null
+      "finished_at": null,
+      "progress_revision": 0
     },
     {
       "profile": "Reader",
@@ -126,7 +132,8 @@
       "rating": null,
       "added_at": "2026-10-30T15:26:09.175+00:00",
       "updated_at": "2026-11-11T11:44:02.349+00:00",
-      "finished_at": null
+      "finished_at": null,
+      "progress_revision": 0
     },
     {
       "profile": "Reader",
@@ -142,8 +149,9 @@
       "bookmark_text": "‘Old?’ exclaimed Mr. Jack Maldon. ‘Annie? Come!’",
       "rating": null,
       "added_at": "2026-10-30T10:56:48.494+00:00",
-      "updated_at": "2026-11-19T06:41:02.928+00:00",
-      "finished_at": "2026-11-18T11:51:22.642+00:00"
+      "updated_at": "2026-11-19T06:43:21.259+00:00",
+      "finished_at": "2026-11-18T11:51:22.642+00:00",
+      "progress_revision": 0
     },
     {
       "profile": "Reader",
@@ -160,7 +168,8 @@
       "rating": null,
       "added_at": "2026-10-30T10:39:39.527+00:00",
       "updated_at": "2026-10-30T10:39:39.527+00:00",
-      "finished_at": null
+      "finished_at": null,
+      "progress_revision": 0
     },
     {
       "profile": "Reader",
@@ -177,7 +186,8 @@
       "rating": null,
       "added_at": "2026-11-11T11:13:03.294+00:00",
       "updated_at": "2026-11-11T11:13:03.294+00:00",
-      "finished_at": null
+      "finished_at": null,
+      "progress_revision": 0
     },
     {
       "profile": "Reader",
@@ -194,7 +204,8 @@
       "rating": null,
       "added_at": "2026-10-30T13:15:22.692+00:00",
       "updated_at": "2026-10-30T13:15:22.692+00:00",
-      "finished_at": null
+      "finished_at": null,
+      "progress_revision": 0
     },
     {
       "profile": "Reader",
@@ -211,7 +222,8 @@
       "rating": null,
       "added_at": "2026-10-30T15:23:57.063+00:00",
       "updated_at": "2026-10-30T15:23:57.063+00:00",
-      "finished_at": null
+      "finished_at": null,
+      "progress_revision": 0
     },
     {
       "profile": "Reader",
@@ -228,7 +240,8 @@
       "rating": null,
       "added_at": "2026-10-30T10:38:48.607+00:00",
       "updated_at": "2026-10-30T10:38:48.607+00:00",
-      "finished_at": null
+      "finished_at": null,
+      "progress_revision": 0
     },
     {
       "profile": "Reader",
@@ -245,7 +258,8 @@
       "rating": null,
       "added_at": "2026-11-02T20:12:52.571+00:00",
       "updated_at": "2026-11-11T11:43:57.208+00:00",
-      "finished_at": null
+      "finished_at": null,
+      "progress_revision": 0
     },
     {
       "profile": "Reader",
@@ -262,7 +276,8 @@
       "rating": null,
       "added_at": "2026-10-30T10:38:34.707+00:00",
       "updated_at": "2026-10-30T10:38:34.707+00:00",
-      "finished_at": null
+      "finished_at": null,
+      "progress_revision": 0
     },
     {
       "profile": "Reader",
@@ -279,7 +294,8 @@
       "rating": null,
       "added_at": "2026-10-30T10:38:22.686+00:00",
       "updated_at": "2026-10-30T10:38:22.686+00:00",
-      "finished_at": null
+      "finished_at": null,
+      "progress_revision": 0
     },
     {
       "profile": "Reader",
@@ -296,7 +312,8 @@
       "rating": null,
       "added_at": "2026-10-30T13:15:46.788+00:00",
       "updated_at": "2026-10-30T13:15:46.788+00:00",
-      "finished_at": null
+      "finished_at": null,
+      "progress_revision": 0
     },
     {
       "profile": "Reader",
@@ -313,7 +330,8 @@
       "rating": null,
       "added_at": "2026-11-02T20:13:12.943+00:00",
       "updated_at": "2026-11-02T20:13:12.943+00:00",
-      "finished_at": null
+      "finished_at": null,
+      "progress_revision": 0
     },
     {
       "profile": "Reader",
@@ -330,7 +348,8 @@
       "rating": null,
       "added_at": "2026-10-30T10:40:13.439+00:00",
       "updated_at": "2026-10-30T10:40:13.439+00:00",
-      "finished_at": null
+      "finished_at": null,
+      "progress_revision": 0
     },
     {
       "profile": "Reader",
@@ -347,7 +366,8 @@
       "rating": null,
       "added_at": "2026-11-11T11:10:35.177+00:00",
       "updated_at": "2026-11-11T11:10:35.177+00:00",
-      "finished_at": null
+      "finished_at": null,
+      "progress_revision": 0
     },
     {
       "profile": "Reader",
@@ -364,7 +384,8 @@
       "rating": null,
       "added_at": "2026-10-30T10:38:27.555+00:00",
       "updated_at": "2026-10-30T10:38:27.555+00:00",
-      "finished_at": null
+      "finished_at": null,
+      "progress_revision": 0
     },
     {
       "profile": "Reader",
@@ -381,7 +402,8 @@
       "rating": null,
       "added_at": "2026-10-30T10:38:43.039+00:00",
       "updated_at": "2026-10-30T10:38:43.039+00:00",
-      "finished_at": null
+      "finished_at": null,
+      "progress_revision": 0
     },
     {
       "profile": "Reader",
@@ -398,7 +420,8 @@
       "rating": null,
       "added_at": "2026-10-30T10:39:03.866+00:00",
       "updated_at": "2026-11-11T13:39:19.029+00:00",
-      "finished_at": "2026-11-11T13:39:14.404+00:00"
+      "finished_at": "2026-11-11T13:39:14.404+00:00",
+      "progress_revision": 0
     },
     {
       "profile": "Reader",
@@ -415,7 +438,8 @@
       "rating": null,
       "added_at": "2026-10-30T10:40:07.565+00:00",
       "updated_at": "2026-10-30T10:40:07.565+00:00",
-      "finished_at": null
+      "finished_at": null,
+      "progress_revision": 0
     },
     {
       "profile": "Reader",
@@ -432,7 +456,8 @@
       "rating": null,
       "added_at": "2026-10-30T15:25:55.252+00:00",
       "updated_at": "2026-10-30T15:25:55.252+00:00",
-      "finished_at": null
+      "finished_at": null,
+      "progress_revision": 0
     },
     {
       "profile": "Reader",
@@ -449,7 +474,8 @@
       "rating": null,
       "added_at": "2026-11-02T20:10:17.049+00:00",
       "updated_at": "2026-11-02T20:10:17.049+00:00",
-      "finished_at": null
+      "finished_at": null,
+      "progress_revision": 0
     },
     {
       "profile": "Reader",
@@ -466,7 +492,8 @@
       "rating": null,
       "added_at": "2026-10-30T10:39:07.004+00:00",
       "updated_at": "2026-10-30T10:39:07.004+00:00",
-      "finished_at": null
+      "finished_at": null,
+      "progress_revision": 0
     },
     {
       "profile": "Reader",
@@ -483,7 +510,8 @@
       "rating": null,
       "added_at": "2026-10-30T10:38:52.306+00:00",
       "updated_at": "2026-10-30T10:38:52.306+00:00",
-      "finished_at": null
+      "finished_at": null,
+      "progress_revision": 0
     },
     {
       "profile": "Reader",
@@ -500,7 +528,8 @@
       "rating": null,
       "added_at": "2026-10-30T10:38:23.861+00:00",
       "updated_at": "2026-10-30T10:38:23.861+00:00",
-      "finished_at": null
+      "finished_at": null,
+      "progress_revision": 0
     },
     {
       "profile": "Reader",
@@ -517,7 +546,8 @@
       "rating": null,
       "added_at": "2026-11-02T20:08:21.922+00:00",
       "updated_at": "2026-11-02T20:08:21.922+00:00",
-      "finished_at": null
+      "finished_at": null,
+      "progress_revision": 0
     },
     {
       "profile": "Reader",
@@ -534,7 +564,8 @@
       "rating": null,
       "added_at": "2026-10-30T10:40:14.301+00:00",
       "updated_at": "2026-10-30T10:40:14.301+00:00",
-      "finished_at": null
+      "finished_at": null,
+      "progress_revision": 0
     },
     {
       "profile": "Reader",
@@ -551,7 +582,8 @@
       "rating": null,
       "added_at": "2026-10-30T13:13:24.655+00:00",
       "updated_at": "2026-10-30T13:13:24.655+00:00",
-      "finished_at": null
+      "finished_at": null,
+      "progress_revision": 0
     },
     {
       "profile": "Reader",
@@ -568,7 +600,8 @@
       "rating": null,
       "added_at": "2026-10-30T13:13:32.981+00:00",
       "updated_at": "2026-10-30T13:13:32.981+00:00",
-      "finished_at": null
+      "finished_at": null,
+      "progress_revision": 0
     },
     {
       "profile": "Reader",
@@ -585,7 +618,8 @@
       "rating": null,
       "added_at": "2026-11-02T20:14:33.262+00:00",
       "updated_at": "2026-11-02T20:14:33.262+00:00",
-      "finished_at": null
+      "finished_at": null,
+      "progress_revision": 0
     },
     {
       "profile": "Reader",
@@ -602,7 +636,8 @@
       "rating": null,
       "added_at": "2026-11-02T20:14:00.418+00:00",
       "updated_at": "2026-11-02T20:14:00.418+00:00",
-      "finished_at": null
+      "finished_at": null,
+      "progress_revision": 0
     },
     {
       "profile": "Reader",
@@ -619,7 +654,8 @@
       "rating": null,
       "added_at": "2026-11-02T20:36:00.464+00:00",
       "updated_at": "2026-11-02T20:36:00.464+00:00",
-      "finished_at": null
+      "finished_at": null,
+      "progress_revision": 0
     },
     {
       "profile": "Reader",
@@ -636,7 +672,8 @@
       "rating": null,
       "added_at": "2026-10-30T15:25:23.314+00:00",
       "updated_at": "2026-10-30T15:25:23.314+00:00",
-      "finished_at": null
+      "finished_at": null,
+      "progress_revision": 0
     },
     {
       "profile": "Reader",
@@ -653,7 +690,8 @@
       "rating": null,
       "added_at": "2026-11-02T20:38:51.544+00:00",
       "updated_at": "2026-11-10T20:16:29.440+00:00",
-      "finished_at": null
+      "finished_at": null,
+      "progress_revision": 0
     },
     {
       "profile": "Reader",
@@ -670,7 +708,8 @@
       "rating": null,
       "added_at": "2026-10-30T13:15:52.046+00:00",
       "updated_at": "2026-10-30T13:15:52.046+00:00",
-      "finished_at": null
+      "finished_at": null,
+      "progress_revision": 0
     },
     {
       "profile": "Reader",
@@ -687,7 +726,8 @@
       "rating": null,
       "added_at": "2026-11-02T21:51:43.035+00:00",
       "updated_at": "2026-11-02T21:51:43.035+00:00",
-      "finished_at": null
+      "finished_at": null,
+      "progress_revision": 0
     },
     {
       "profile": "Reader",
@@ -704,7 +744,8 @@
       "rating": null,
       "added_at": "2026-11-02T20:36:32.366+00:00",
       "updated_at": "2026-11-02T20:36:53.457+00:00",
-      "finished_at": null
+      "finished_at": null,
+      "progress_revision": 0
     },
     {
       "profile": "Reader",
@@ -721,7 +762,8 @@
       "rating": null,
       "added_at": "2026-11-02T20:35:53.727+00:00",
       "updated_at": "2026-11-02T20:35:53.727+00:00",
-      "finished_at": null
+      "finished_at": null,
+      "progress_revision": 0
     },
     {
       "profile": "Reader",
@@ -738,7 +780,8 @@
       "rating": null,
       "added_at": "2026-11-02T20:14:28.657+00:00",
       "updated_at": "2026-11-02T20:14:28.657+00:00",
-      "finished_at": null
+      "finished_at": null,
+      "progress_revision": 0
     },
     {
       "profile": "Reader",
@@ -755,7 +798,8 @@
       "rating": null,
       "added_at": "2026-11-02T20:14:06.734+00:00",
       "updated_at": "2026-11-02T20:14:06.734+00:00",
-      "finished_at": null
+      "finished_at": null,
+      "progress_revision": 0
     },
     {
       "profile": "Reader",
@@ -772,7 +816,8 @@
       "rating": null,
       "added_at": "2026-11-02T20:14:09.206+00:00",
       "updated_at": "2026-11-02T20:14:09.206+00:00",
-      "finished_at": null
+      "finished_at": null,
+      "progress_revision": 0
     },
     {
       "profile": "Reader",
@@ -789,7 +834,8 @@
       "rating": null,
       "added_at": "2026-11-11T10:08:35.621+00:00",
       "updated_at": "2026-11-11T11:44:06.341+00:00",
-      "finished_at": null
+      "finished_at": null,
+      "progress_revision": 0
     }
   ],
   "highlights": [
