@@ -1,7 +1,7 @@
 {
   "version": 1,
   "device_id": "roberto-nitro",
-  "exported_at": "2026-11-14T14:24:32.163+00:00",
+  "exported_at": "2026-11-19T05:18:17.199+00:00",
   "profiles": [
     {
       "name": "Reader",
@@ -134,16 +134,16 @@
       "title": "David Copperfield",
       "author": "Charles Dickens",
       "cover": "https://www.gutenberg.org/cache/epub/766/pg766.cover.medium.jpg",
-      "status": "reading",
-      "percent": 25.1,
-      "page": 300,
+      "status": "finished",
+      "percent": 100.0,
+      "page": 1194,
       "page_total": 1194,
-      "bookmark_word": null,
-      "bookmark_text": null,
+      "bookmark_word": 98918,
+      "bookmark_text": "‘Old?’ exclaimed Mr. Jack Maldon. ‘Annie? Come!’",
       "rating": null,
       "added_at": "2026-10-30T10:56:48.494+00:00",
-      "updated_at": "2026-11-14T14:24:17.180+00:00",
-      "finished_at": null
+      "updated_at": "2026-11-19T05:18:03.022+00:00",
+      "finished_at": "2026-11-18T11:51:22.642+00:00"
     },
     {
       "profile": "Reader",
@@ -793,6 +793,18 @@
     }
   ],
   "highlights": [
+    {
+      "profile": "Reader",
+      "book_id": 766,
+      "start_word": 99282,
+      "end_word": 99289,
+      "color": "amber",
+      "quote": "as a marrying man in any way",
+      "note": "were \"non-marrying men\" people who did not want to marry and perhaps homosexuals?",
+      "page": 331,
+      "created_at": "2026-11-18T12:55:04.805+00:00",
+      "updated_at": "2026-11-18T12:55:04.805+00:00"
+    },
     {
       "profile": "Reader",
       "book_id": 1952,
