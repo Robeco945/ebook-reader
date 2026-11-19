@@ -1,7 +1,7 @@
 {
   "version": 1,
   "device_id": "roberto-nitro",
-  "exported_at": "2026-11-19T06:46:28.652+00:00",
+  "exported_at": "2026-11-19T06:46:42.856+00:00",
   "profiles": [
     {
       "name": "Reader",
@@ -141,17 +141,17 @@
       "title": "David Copperfield",
       "author": "Charles Dickens",
       "cover": "https://www.gutenberg.org/cache/epub/766/pg766.cover.medium.jpg",
-      "status": "finished",
-      "percent": 100.0,
-      "page": 1194,
+      "status": "reading",
+      "percent": 28.2,
+      "page": 338,
       "page_total": 1194,
-      "bookmark_word": 98918,
-      "bookmark_text": "‘Old?’ exclaimed Mr. Jack Maldon. ‘Annie? Come!’",
+      "bookmark_word": null,
+      "bookmark_text": null,
       "rating": null,
       "added_at": "2026-10-30T10:56:48.494+00:00",
-      "updated_at": "2026-11-19T06:46:28.130+00:00",
-      "finished_at": "2026-11-18T11:51:22.642+00:00",
-      "progress_revision": 0
+      "updated_at": "2026-11-19T06:46:41.702+00:00",
+      "finished_at": null,
+      "progress_revision": 1795070796999
     },
     {
       "profile": "Reader",
