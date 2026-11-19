@@ -113,6 +113,7 @@ CREATE TABLE IF NOT EXISTS library (
     added_at TEXT NOT NULL,
     updated_at TEXT NOT NULL,
     finished_at TEXT,
+    progress_revision INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (profile_id, book_id)
 );
 """
@@ -294,6 +295,11 @@ def init_db() -> None:
                 conn.execute("ALTER TABLE library ADD COLUMN bookmark_word INTEGER")
             if columns and "bookmark_text" not in columns:
                 conn.execute("ALTER TABLE library ADD COLUMN bookmark_text TEXT")
+
+        if columns and "progress_revision" not in columns and "profile_id" in columns:
+            conn.execute(
+                "ALTER TABLE library ADD COLUMN progress_revision INTEGER NOT NULL DEFAULT 0"
+            )
 
         conn.executescript(SCHEMA_INDEXES)
         conn.executescript(SCHEMA_CATALOG)
@@ -1266,6 +1272,7 @@ def row_to_dict(row: sqlite3.Row) -> dict:
         "added_at": row["added_at"],
         "updated_at": row["updated_at"],
         "finished_at": row["finished_at"],
+        "progress_revision": row["progress_revision"],
     }
 
 
@@ -1423,6 +1430,7 @@ def api_library_upsert(book_id: int):
 
     db = get_db()
     profile_id = active_profile_id()
+    db.execute("BEGIN IMMEDIATE")
     row = db.execute(
         "SELECT * FROM library WHERE profile_id = ? AND book_id = ?",
         (profile_id, book_id),
@@ -1446,6 +1454,7 @@ def api_library_upsert(book_id: int):
             "rating": None,
             "added_at": now,
             "finished_at": None,
+            "progress_revision": 0,
         }
     else:
         current = {
@@ -1461,6 +1470,7 @@ def api_library_upsert(book_id: int):
             "rating": row["rating"],
             "added_at": row["added_at"],
             "finished_at": row["finished_at"],
+            "progress_revision": row["progress_revision"],
         }
         for field in ("title", "author", "cover"):
             if field in data:
@@ -1472,6 +1482,18 @@ def api_library_upsert(book_id: int):
                     current[field] = clean_text(data.get(field), 300)
         if not current["title"] or current["title"] == "Untitled":
             return jsonify({"error": "The title cannot be empty."}), 400
+
+    # A new revision deliberately replaces earlier progress, including Finished.
+    # Old tabs/offline queues must not bring progress from before the correction back.
+    progress_fields = {"percent", "page", "progress_revision"}
+    revision = data.get(
+        "progress_revision",
+        0 if progress_fields.intersection(data) else current["progress_revision"],
+    )
+    if type(revision) is not int or not 0 <= revision <= 9007199254740991:
+        return jsonify({"error": "Invalid progress revision."}), 400
+    previous_revision = current["progress_revision"]
+    current["progress_revision"] = revision
 
     explicit_status = "status" in data
     if explicit_status:
@@ -1505,19 +1527,17 @@ def api_library_upsert(book_id: int):
         current["percent"] = 100.0
         if current["page_total"] is not None:
             current["page"] = current["page_total"]
-    elif not explicit_status and current["percent"] >= 99.5:
-        current["status"] = "finished"
-        current["percent"] = 100.0
-        if current["page_total"] is not None:
-            current["page"] = current["page_total"]
 
     reset_requested = explicit_status and current["status"] == "want"
     if reset_requested:
         current["percent"] = 0.0
         current["page"] = None
+        current["progress_revision"] = max(
+            previous_revision + 1, int(time.time() * 1000)
+        )
 
     if row is not None:
-        allow_lower = current["status"] == "finished" or reset_requested
+        allow_lower = current["progress_revision"] > previous_revision
         if not allow_lower:
             existing_rank = progress_rank(
                 row["status"], row["percent"], row["page"]
@@ -1525,11 +1545,15 @@ def api_library_upsert(book_id: int):
             incoming_rank = progress_rank(
                 current["status"], current["percent"], current["page"]
             )
-            if incoming_rank < existing_rank:
+            if revision < previous_revision or incoming_rank < existing_rank:
                 current["status"] = row["status"]
                 current["percent"] = row["percent"]
                 current["page"] = row["page"]
                 current["finished_at"] = row["finished_at"]
+                current["progress_revision"] = previous_revision
+                if revision < previous_revision:
+                    current["bookmark_word"] = row["bookmark_word"]
+                    current["bookmark_text"] = row["bookmark_text"]
 
     if current["status"] == "finished":
         current["finished_at"] = current["finished_at"] or now
@@ -1589,6 +1613,10 @@ def api_library_upsert(book_id: int):
                 book_id,
             ),
         )
+    db.execute(
+        "UPDATE library SET progress_revision = ? WHERE profile_id = ? AND book_id = ?",
+        (current["progress_revision"], profile_id, book_id),
+    )
     db.commit()
 
     if current["page_total"] is None:
@@ -2316,6 +2344,7 @@ def export_sync_snapshot() -> Path:
                 "added_at": r["added_at"],
                 "updated_at": r["updated_at"],
                 "finished_at": r["finished_at"],
+                "progress_revision": r["progress_revision"],
             }
             for r in lib_rows
         ],
@@ -2452,6 +2481,7 @@ def merge_all_sync_snapshots() -> dict:
                     "added_at": row["added_at"],
                     "updated_at": row["updated_at"],
                     "finished_at": row["finished_at"],
+                    "progress_revision": row["progress_revision"],
                     "_profile_name": row["profile_name"],
                     "_updated_at": str(row["updated_at"] or ""),
                     "_local": True,
@@ -2480,8 +2510,16 @@ def merge_all_sync_snapshots() -> dict:
                     merged_books += deleted
                 continue
 
+            # Only compare furthest progress within the newest correction revision.
+            newest_revision = max(
+                int(c.get("progress_revision") or 0) for c in candidates
+            )
+            progress_candidates = [
+                c for c in candidates
+                if int(c.get("progress_revision") or 0) == newest_revision
+            ]
             best = max(
-                candidates,
+                progress_candidates,
                 key=lambda c: (
                     progress_rank(c.get("status"), c.get("percent"), c.get("page")),
                     c["_updated_at"],
@@ -2489,7 +2527,7 @@ def merge_all_sync_snapshots() -> dict:
             )
             reset_candidates = [
                 c
-                for c in candidates
+                for c in progress_candidates
                 if c.get("status") == "want"
                 and clamp_percent(c.get("percent")) <= 0
                 and c.get("page") in (None, "", 0)
@@ -2500,7 +2538,7 @@ def merge_all_sync_snapshots() -> dict:
             latest_progress_upd = max(
                 (
                     c["_updated_at"]
-                    for c in candidates
+                    for c in progress_candidates
                     if c.get("status") in ("reading", "finished")
                 ),
                 default="",
@@ -2519,7 +2557,7 @@ def merge_all_sync_snapshots() -> dict:
                 default=meta_src,
             )
             bookmark_src = max(
-                [c for c in candidates if c.get("bookmark_word") is not None],
+                [c for c in progress_candidates if c.get("bookmark_word") is not None],
                 key=lambda c: c["_updated_at"],
                 default=None,
             )
@@ -2573,8 +2611,8 @@ def merge_all_sync_snapshots() -> dict:
                     clean_text(bookmark_src.get("bookmark_text"), 200) or None
                 )
             else:
-                bookmark_word = local_row["bookmark_word"] if local_row else None
-                bookmark_text = local_row["bookmark_text"] if local_row else None
+                bookmark_word = None
+                bookmark_text = None
 
             finished_at = best.get("finished_at") if status == "finished" else None
             if status == "finished" and not finished_at and local_row is not None:
@@ -2616,6 +2654,10 @@ def merge_all_sync_snapshots() -> dict:
                         finished_at,
                     ),
                 )
+                conn.execute(
+                    "UPDATE library SET progress_revision = ? WHERE profile_id = ? AND book_id = ?",
+                    (newest_revision, pid, bid),
+                )
                 merged_books += 1
                 if page_total is None:
                     ensure_book_page_total_async(bid)
@@ -2625,7 +2667,10 @@ def merge_all_sync_snapshots() -> dict:
                 local_row["status"], local_row["percent"], local_row["page"]
             )
             merged_rank = progress_rank(status, percent, page)
-            if merged_rank < local_rank and not force_reset:
+            if (
+                merged_rank < local_rank and not force_reset
+                and newest_revision <= local_row["progress_revision"]
+            ):
                 status = local_row["status"]
                 percent = local_row["percent"]
                 page = local_row["page"]
@@ -2633,7 +2678,8 @@ def merge_all_sync_snapshots() -> dict:
                 merged_rank = local_rank
 
             progress_changed = (
-                status != local_row["status"]
+                newest_revision != local_row["progress_revision"]
+                or status != local_row["status"]
                 or round(float(percent or 0), 1)
                 != round(float(local_row["percent"] or 0), 1)
                 or (page or None) != (local_row["page"] or None)
@@ -2678,6 +2724,10 @@ def merge_all_sync_snapshots() -> dict:
                         pid,
                         bid,
                     ),
+                )
+                conn.execute(
+                    "UPDATE library SET progress_revision = ? WHERE profile_id = ? AND book_id = ?",
+                    (newest_revision, pid, bid),
                 )
                 merged_books += 1
                 if page_total is None:
@@ -3164,6 +3214,7 @@ def read(book_id: int):
         "percent": round(row["percent"], 1) if row else 0,
         "page": row["page"] if row else None,
         "page_total": row["page_total"] if row else None,
+        "progress_revision": row["progress_revision"] if row else 0,
         "bookmark_word": row["bookmark_word"] if row else None,
         "bookmark_text": row["bookmark_text"] if row else None,
         "uploaded": is_uploaded,

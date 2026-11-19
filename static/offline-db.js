@@ -111,7 +111,21 @@ window.ShelfOffline = (() => {
       updatedAt: entry.updatedAt || Date.now(),
       pending: entry.pending !== false,
     };
-    await write(PROGRESS, value);
+    const db = await openDb();
+    await new Promise((resolve, reject) => {
+      const transaction = db.transaction(PROGRESS, "readwrite");
+      const store = transaction.objectStore(PROGRESS);
+      const request = store.get(value.id);
+      request.onsuccess = () => {
+        const current = request.result;
+        if (!current || (current.progress_revision || 0) <= (value.progress_revision || 0)) {
+          store.put(value);
+        }
+      };
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+      transaction.onabort = () => reject(transaction.error);
+    });
     return value;
   }
 
@@ -141,6 +155,7 @@ window.ShelfOffline = (() => {
               title: entry.title,
               author: entry.author,
               cover: entry.cover,
+              progress_revision: entry.progress_revision || 0,
               percent: entry.percent,
               status: entry.status || undefined,
               page: entry.page,
@@ -170,19 +185,7 @@ window.ShelfOffline = (() => {
         }
 
         if (payload.book) {
-          await saveProgress({
-            ...entry,
-            percent: payload.book.percent,
-            status: payload.book.status,
-            page: payload.book.page,
-            page_total: payload.book.page_total,
-            bookmark_word: payload.book.bookmark_word,
-            bookmark_text: payload.book.bookmark_text,
-            pending: false,
-            updatedAt: Date.now(),
-          });
-        } else {
-          await saveProgress({ ...entry, pending: false });
+          await markProgressSynced(entry, payload.book);
         }
       }
     })().finally(() => {
@@ -190,6 +193,35 @@ window.ShelfOffline = (() => {
     });
 
     return flushPromise;
+  }
+
+  async function markProgressSynced(entry, book) {
+    const db = await openDb();
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction(PROGRESS, "readwrite");
+      const store = transaction.objectStore(PROGRESS);
+      const request = store.get(Number(entry.id));
+      request.onsuccess = () => {
+        const current = request.result;
+        // A response for an older save must not overwrite a newer correction.
+        if (!current || current.updatedAt !== entry.updatedAt ||
+            (current.progress_revision || 0) !== (entry.progress_revision || 0)) return;
+        store.put({
+          ...current,
+          percent: book.percent,
+          status: book.status,
+          page: book.page,
+          page_total: book.page_total,
+          progress_revision: book.progress_revision || 0,
+          bookmark_word: book.bookmark_word,
+          bookmark_text: book.bookmark_text,
+          pending: false,
+        });
+      };
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+      transaction.onabort = () => reject(transaction.error);
+    });
   }
 
   async function requestPersistence() {
@@ -208,6 +240,7 @@ window.ShelfOffline = (() => {
     listBooks: () => readAll(BOOKS),
     deleteBook: (id) => remove(BOOKS, Number(id)),
     saveProgress,
+    markProgressSynced,
     getProgress: (id) => read(PROGRESS, Number(id)),
     listProgress: () => readAll(PROGRESS),
     flush,

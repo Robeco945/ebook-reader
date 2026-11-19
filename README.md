@@ -127,6 +127,15 @@ Shelf is a Progressive Web App, so it installs from Chrome without a separate AP
 
 The service worker caches the app shell so repeat loads are instant. Icons and the web manifest live in `static/` and `static/icons/`; bump `CACHE_VERSION` in `static/sw.js` after changing cached static files so installed clients pick up the new version.
 
+### Correcting reading progress
+
+Scroll to the page where you actually left off, then click **Save progress here**.
+This replaces saved progress even if the book was marked Finished, returns it to
+Reading, and clears the old line bookmark so reopening uses the corrected page.
+The correction is kept when offline progress or other devices sync. Update the app
+on each device so they all understand progress corrections. Scrolling to the end
+no longer marks a book finished automatically; use **Mark finished** when done.
+
 ### Offline reading and progress sync
 
 In the reader, tap the download icon to store the book on that device (IndexedDB). Downloaded books appear under **My library → Downloads** and open in the offline reader. When the server is unreachable, the installed app opens the Downloads page instead of a dead end.

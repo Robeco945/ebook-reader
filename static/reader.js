@@ -23,6 +23,7 @@
   const pageElement = document.getElementById("reader-page");
   const sourceElement = document.getElementById("reader-source");
   const progressFill = document.getElementById("reader-progress-fill");
+  const saveProgressButton = document.getElementById("save-progress-btn");
   const finishButton = document.getElementById("finish-btn");
   const downloadButton = document.getElementById("download-btn");
   const fontDown = document.getElementById("font-down");
@@ -74,6 +75,7 @@
   const FONT_KEY = "shelf.reader.font";
   const RPM_KEY = "shelf.reader.rpm";
   const WORDS_PER_PAGE = 300;
+  let progressRevision = Number(data.progress_revision) || 0;
   let status = data.status || null;
   let percent = Number(data.percent) || 0;
   let savedPage = Number(data.page) || 0;
@@ -702,18 +704,18 @@
       overrides.percent !== undefined ? overrides.percent : roundedPercent();
     let nextStatus =
       overrides.status !== undefined ? overrides.status : status;
-    if (!nextStatus) nextStatus = "reading";
-    if (nextStatus !== "finished" && value >= 99.5) nextStatus = "finished";
+    if (!nextStatus || nextStatus === "want") nextStatus = "reading";
     const finished = nextStatus === "finished";
     return {
       id: data.id,
+      progress_revision: overrides.progress_revision ?? progressRevision,
       title: overrides.title || data.title,
       author: overrides.author || data.author,
       cover: overrides.cover || data.cover,
       percent: finished ? 100 : value,
       status: nextStatus,
-      page: finished ? pageTotal : currentPage,
-      page_total: pageTotal,
+      page: overrides.page ?? (finished ? pageTotal : currentPage),
+      page_total: overrides.page_total ?? pageTotal,
       bookmark_word:
         overrides.bookmark_word !== undefined
           ? overrides.bookmark_word
@@ -742,11 +744,18 @@
     try {
       const local = await ShelfOffline.getProgress(data.id);
       if (!local) return;
-      if (offlineMode) {
+      const localRevision = Number(local.progress_revision) || 0;
+      if (localRevision < progressRevision) return;
+      if (offlineMode || localRevision > progressRevision) {
+        progressRevision = localRevision;
         const localPercent = Number(local.percent);
         if (Number.isFinite(localPercent)) percent = localPercent;
         if (Number(local.page) > 0) savedPage = Number(local.page);
         if (local.status) status = local.status;
+        if (local.bookmark_word !== undefined) {
+          bookmarkWord = local.bookmark_word;
+          bookmarkText = local.bookmark_text || null;
+        }
         setStatusUI();
         return;
       }
@@ -783,47 +792,34 @@
 
   async function saveProgress() {
     if (!loaded) return;
-    const local = await saveLocalProgress();
-    if (offlineMode || !navigator.onLine) return;
+    renderProgress();
+    const entry = buildLocalProgress();
+    const local = await saveLocalProgress(entry);
+    if (offlineMode || !navigator.onLine) return Boolean(local);
 
     try {
       const response = await Shelf.api(`/api/library/${data.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title: data.title,
-          author: data.author,
-          cover: data.cover,
-          percent: roundedPercent(),
-          page: currentPage,
-          page_total: pageTotal,
-          bookmark_word: bookmarkWord,
-          bookmark_text: bookmarkText,
-        }),
+        body: JSON.stringify(entry),
       });
-      if (response && response.book) {
+      if (response && response.book &&
+          Number(response.book.progress_revision || 0) >= progressRevision) {
+        progressRevision = Number(response.book.progress_revision) || 0;
         status = response.book.status;
         setStatusUI();
         if (window.ShelfOffline && local) {
           try {
-            await ShelfOffline.saveProgress({
-              ...local,
-              percent: response.book.percent,
-              status: response.book.status,
-              page: response.book.page,
-              page_total: response.book.page_total,
-              bookmark_word: response.book.bookmark_word,
-              bookmark_text: response.book.bookmark_text,
-              pending: false,
-              updatedAt: Date.now(),
-            });
+            await ShelfOffline.markProgressSynced(local, response.book);
           } catch (_error) {
             // keep the pending entry for a later retry
           }
         }
       }
+      return true;
     } catch (error) {
       console.warn("Could not save progress", error);
+      return Boolean(local);
     }
   }
 
@@ -835,8 +831,10 @@
 
   function saveOnExit() {
     if (!loaded) return;
+    renderProgress();
+    const entry = buildLocalProgress();
     if (window.ShelfOffline && data.id) {
-      ShelfOffline.saveProgress(buildLocalProgress()).catch(() => {});
+      ShelfOffline.saveProgress(entry).catch(() => {});
     }
     if (offlineMode || !navigator.onLine) return;
     try {
@@ -844,16 +842,7 @@
         method: "PUT",
         keepalive: true,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title: data.title,
-          author: data.author,
-          cover: data.cover,
-          percent: roundedPercent(),
-          page: currentPage,
-          page_total: pageTotal,
-          bookmark_word: bookmarkWord,
-          bookmark_text: bookmarkText,
-        }),
+        body: JSON.stringify(entry),
       });
     } catch (_error) {
       // best effort
@@ -2173,9 +2162,35 @@
     }
   });
 
+  saveProgressButton.addEventListener("click", async () => {
+    if (!loaded) return;
+    clearTimeout(saveTimer);
+    stopAutoRead();
+    renderProgress();
+    progressRevision = Math.max(Date.now(), progressRevision + 1);
+    status = "reading";
+    percent = roundedPercent();
+    savedPage = currentPage;
+    bookmarkWord = null;
+    bookmarkText = null;
+    setStatusUI();
+    renderBookmarkOverlay();
+    saveProgressButton.disabled = true;
+    try {
+      const saved = await saveProgress();
+      Shelf.toast(saved
+        ? `Progress saved at page ${savedPage}`
+        : "Could not save progress. Please try again.");
+    } finally {
+      saveProgressButton.disabled = false;
+    }
+  });
+
   finishButton.addEventListener("click", async () => {
+    if (!loaded) return;
+    clearTimeout(saveTimer);
+    const entry = buildLocalProgress({ status: "finished", percent: 100 });
     finishButton.disabled = true;
-    const local = await saveLocalProgress({ status: "finished", percent: 100 });
     status = "finished";
     setStatusUI();
     progressFill.style.transform = "scaleX(1)";
@@ -2184,6 +2199,8 @@
       behavior: "smooth",
     });
 
+    const local = await saveLocalProgress(entry);
+    if (entry.progress_revision !== progressRevision) return;
     if (offlineMode || !navigator.onLine) {
       Shelf.toast("Finished — will sync when online");
       return;
@@ -2193,26 +2210,15 @@
       const response = await Shelf.api(`/api/library/${data.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title: data.title,
-          author: data.author,
-          cover: data.cover,
-          status: "finished",
-          page: pageTotal,
-          page_total: pageTotal,
-        }),
+        body: JSON.stringify(entry),
       });
+      if (Number(response.book.progress_revision || 0) < progressRevision) return;
+      progressRevision = Number(response.book.progress_revision) || 0;
       status = response.book.status;
       setStatusUI();
       if (window.ShelfOffline && local) {
         try {
-          await ShelfOffline.saveProgress({
-            ...local,
-            status: response.book.status,
-            percent: 100,
-            pending: false,
-            updatedAt: Date.now(),
-          });
+          await ShelfOffline.markProgressSynced(local, response.book);
         } catch (_error) {
           // the pending entry will retry
         }
@@ -2327,11 +2333,13 @@
             cover: data.cover,
             status: !status || status === "want" ? "reading" : status,
             percent,
+            progress_revision: progressRevision,
             page: savedPage > 0 ? savedPage : currentPage,
             page_total: pageTotal,
           }),
         });
         if (response && response.book) {
+          progressRevision = Number(response.book.progress_revision) || 0;
           status = response.book.status;
           if (
             bookmarkWord === null &&

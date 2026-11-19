@@ -57,6 +57,7 @@
         <path d="M5 20h14"></path>
       </svg>
     </button>
+    <button type="button" class="btn" id="save-progress-btn" title="Replace saved progress with your current position, even if it is earlier">Save progress here</button>
     <button type="button" class="btn finish-btn" id="finish-btn">Mark finished</button>
   </div>
   <div class="reader-progress" aria-hidden="true"><span id="reader-progress-fill"></span></div>
@@ -158,5 +159,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='reader.js', v='17') }}" defer></script>
+<script src="{{ url_for('static', filename='reader.js', v='18') }}" defer></script>
 {% endblock %}
