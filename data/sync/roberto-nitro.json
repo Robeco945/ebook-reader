@@ -1,7 +1,7 @@
 {
   "version": 1,
   "device_id": "roberto-nitro",
-  "exported_at": "2026-11-19T06:46:54.675+00:00",
+  "exported_at": "2026-11-22T12:23:14.717+00:00",
   "profiles": [
     {
       "name": "Reader",
@@ -149,7 +149,7 @@
       "bookmark_text": null,
       "rating": null,
       "added_at": "2026-10-30T10:56:48.494+00:00",
-      "updated_at": "2026-11-19T06:46:41.702+00:00",
+      "updated_at": "2026-11-22T12:23:11.566+00:00",
       "finished_at": null,
       "progress_revision": 1795070796999
     },
@@ -834,6 +834,24 @@
       "rating": null,
       "added_at": "2026-11-11T10:08:35.621+00:00",
       "updated_at": "2026-11-11T11:44:06.341+00:00",
+      "finished_at": null,
+      "progress_revision": 0
+    },
+    {
+      "profile": "Reader",
+      "book_id": 10000003,
+      "title": "castle01kafk",
+      "author": "Uploaded book",
+      "cover": "",
+      "status": "reading",
+      "percent": 0.0,
+      "page": 1,
+      "page_total": 349,
+      "bookmark_word": null,
+      "bookmark_text": null,
+      "rating": null,
+      "added_at": "2026-11-19T14:21:51.420+00:00",
+      "updated_at": "2026-11-19T14:21:51.420+00:00",
       "finished_at": null,
       "progress_revision": 0
     }
