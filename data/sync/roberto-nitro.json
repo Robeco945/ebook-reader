@@ -1,7 +1,7 @@
 {
   "version": 1,
   "device_id": "roberto-nitro",
-  "exported_at": "2026-11-26T00:04:11.145+00:00",
+  "exported_at": "2026-11-26T00:04:23.671+00:00",
   "profiles": [
     {
       "name": "Reader",
@@ -142,14 +142,14 @@
       "author": "Charles Dickens",
       "cover": "https://www.gutenberg.org/cache/epub/766/pg766.cover.medium.jpg",
       "status": "reading",
-      "percent": 31.7,
+      "percent": 31.8,
       "page": 382,
       "page_total": 1194,
       "bookmark_word": null,
       "bookmark_text": null,
       "rating": null,
       "added_at": "2026-10-30T10:56:48.494+00:00",
-      "updated_at": "2026-11-26T00:04:10.730+00:00",
+      "updated_at": "2026-11-26T00:04:23.111+00:00",
       "finished_at": null,
       "progress_revision": 1795308854081
     },
