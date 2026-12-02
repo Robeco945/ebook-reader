@@ -1,4 +1,4 @@
-const CACHE_VERSION = "shelf-static-v18";
+const CACHE_VERSION = "shelf-static-v19";
 const IMAGE_CACHE = "shelf-images-v1";
 const OFFLINE_URL = "/static/offline.html";
 const PRECACHE = [
@@ -12,7 +12,7 @@ const PRECACHE = [
   "/static/library.js",
   "/static/downloads.js",
   "/static/reader.js",
-  "/static/reader.js?v=18",
+  "/static/reader.js?v=19",
   "/static/offline.html",
   "/static/favicon.svg",
   "/static/icons/icon-192.png",

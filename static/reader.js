@@ -804,10 +804,14 @@
         body: JSON.stringify(entry),
       });
       if (response && response.book &&
-          Number(response.book.progress_revision || 0) >= progressRevision) {
-        progressRevision = Number(response.book.progress_revision) || 0;
-        status = response.book.status;
-        setStatusUI();
+          serverRevision(response.book) >= progressRevision) {
+        if (serverRevision(response.book) > progressRevision) {
+          adoptServerProgress(response.book);
+        } else {
+          progressRevision = serverRevision(response.book);
+          status = response.book.status;
+          setStatusUI();
+        }
         if (window.ShelfOffline && local) {
           try {
             await ShelfOffline.markProgressSynced(local, response.book);
@@ -846,6 +850,63 @@
       });
     } catch (_error) {
       // best effort
+    }
+  }
+
+  function serverRevision(book) {
+    return Number(book && book.progress_revision) || 0;
+  }
+
+  // A newer revision means another tab/device deliberately corrected the
+  // progress. Adopt that position here, otherwise this tab would keep saving
+  // its stale (further) position into the new revision and undo the correction.
+  function adoptServerProgress(book, options = {}) {
+    if (!book) return;
+    progressRevision = serverRevision(book);
+    if (book.status) status = book.status;
+    const serverPercent = Number(book.percent);
+    if (Number.isFinite(serverPercent)) percent = serverPercent;
+    const serverPage = Number(book.page);
+    if (Number.isFinite(serverPage) && serverPage > 0) savedPage = serverPage;
+    const serverTotal = Number(book.page_total);
+    if (Number.isFinite(serverTotal) && serverTotal > 0) pageTotal = serverTotal;
+    if (book.bookmark_word === null || book.bookmark_word === undefined) {
+      bookmarkWord = null;
+      bookmarkText = null;
+    } else {
+      bookmarkWord = Number(book.bookmark_word);
+      bookmarkText = book.bookmark_text || null;
+    }
+    userScrolled = false;
+    setStatusUI();
+    renderBookmarkOverlay();
+    clearTimeout(saveTimer);
+    window.requestAnimationFrame(() => {
+      measureDocument();
+      if (bookmarkWord !== null && scrollToBookmark(false)) {
+        renderProgress();
+        return;
+      }
+      if (metricsMax <= 0) return;
+      if (savedPage > 1 && markerTops.length) {
+        const index = Math.min(savedPage, pageTotal) - 2;
+        if (index >= 0 && index < markerTops.length) {
+          window.scrollTo(
+            0,
+            Math.max(
+              0,
+              Math.min(metricsMax, Math.round(markerTops[index] - headerHeight - 6))
+            )
+          );
+          renderProgress();
+          return;
+        }
+      }
+      window.scrollTo(0, Math.round(metricsMax * (percent / 100)));
+      renderProgress();
+    });
+    if (!options.silent) {
+      Shelf.toast("Reading position updated from another device");
     }
   }
 
@@ -2212,10 +2273,14 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(entry),
       });
-      if (Number(response.book.progress_revision || 0) < progressRevision) return;
-      progressRevision = Number(response.book.progress_revision) || 0;
-      status = response.book.status;
-      setStatusUI();
+      if (serverRevision(response.book) < entry.progress_revision) return;
+      if (serverRevision(response.book) > entry.progress_revision) {
+        adoptServerProgress(response.book);
+      } else {
+        progressRevision = serverRevision(response.book);
+        status = response.book.status;
+        setStatusUI();
+      }
       if (window.ShelfOffline && local) {
         try {
           await ShelfOffline.markProgressSynced(local, response.book);
@@ -2324,6 +2389,7 @@
       await loadHighlights();
 
       try {
+        const revisionAtSave = progressRevision;
         const response = await Shelf.api(`/api/library/${data.id}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
@@ -2339,18 +2405,22 @@
           }),
         });
         if (response && response.book) {
-          progressRevision = Number(response.book.progress_revision) || 0;
-          status = response.book.status;
-          if (
-            bookmarkWord === null &&
-            response.book.bookmark_word !== null &&
-            response.book.bookmark_word !== undefined
-          ) {
-            bookmarkWord = Number(response.book.bookmark_word);
-            bookmarkText = response.book.bookmark_text || null;
+          if (serverRevision(response.book) > revisionAtSave) {
+            adoptServerProgress(response.book, { silent: true });
+          } else {
+            progressRevision = serverRevision(response.book);
+            status = response.book.status;
+            if (
+              bookmarkWord === null &&
+              response.book.bookmark_word !== null &&
+              response.book.bookmark_word !== undefined
+            ) {
+              bookmarkWord = Number(response.book.bookmark_word);
+              bookmarkText = response.book.bookmark_text || null;
+            }
+            setStatusUI();
+            renderBookmarkOverlay();
           }
-          setStatusUI();
-          renderBookmarkOverlay();
         }
       } catch (error) {
         console.warn("Could not update library", error);
