@@ -1,7 +1,7 @@
 {
   "version": 1,
   "device_id": "roberto-nitro",
-  "exported_at": "2026-12-09T00:13:04.316+00:00",
+  "exported_at": "2026-12-09T00:13:23.272+00:00",
   "profiles": [
     {
       "name": "Reader",
@@ -143,13 +143,13 @@
       "cover": "https://www.gutenberg.org/cache/epub/766/pg766.cover.medium.jpg",
       "status": "reading",
       "percent": 34.5,
-      "page": 414,
+      "page": 415,
       "page_total": 1194,
       "bookmark_word": null,
       "bookmark_text": null,
       "rating": null,
       "added_at": "2026-10-30T10:56:48.494+00:00",
-      "updated_at": "2026-12-09T00:12:51.697+00:00",
+      "updated_at": "2026-12-09T00:13:22.843+00:00",
       "finished_at": null,
       "progress_revision": 1796622875495
     },
