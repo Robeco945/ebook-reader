@@ -1,7 +1,7 @@
 {
   "version": 1,
   "device_id": "robecopc",
-  "exported_at": "2026-12-09T15:51:42.297+00:00",
+  "exported_at": "2026-12-09T15:52:03.946+00:00",
   "profiles": [
     {
       "name": "Reader",
@@ -144,12 +144,12 @@
       "status": "reading",
       "percent": 35.3,
       "page": 423,
-      "page_total": 1194,
+      "page_total": 1193,
       "bookmark_word": null,
       "bookmark_text": null,
       "rating": null,
       "added_at": "2026-10-30T10:56:48.494+00:00",
-      "updated_at": "2026-12-09T10:05:44.554+00:00",
+      "updated_at": "2026-12-09T15:51:51.483+00:00",
       "finished_at": null,
       "progress_revision": 1796775974957
     },
