@@ -1,7 +1,7 @@
 {
   "version": 1,
   "device_id": "swoy-5cd20777bv",
-  "exported_at": "2026-12-10T12:53:39.254+00:00",
+  "exported_at": "2026-12-10T12:54:10.113+00:00",
   "profiles": [
     {
       "name": "Reader",
@@ -143,13 +143,13 @@
       "cover": "https://www.gutenberg.org/cache/epub/766/pg766.cover.medium.jpg",
       "status": "reading",
       "percent": 36.6,
-      "page": 440,
+      "page": 441,
       "page_total": 1194,
       "bookmark_word": null,
       "bookmark_text": null,
       "rating": null,
       "added_at": "2026-10-30T10:56:48.494+00:00",
-      "updated_at": "2026-12-10T12:53:26.459+00:00",
+      "updated_at": "2026-12-10T12:53:57.304+00:00",
       "finished_at": null,
       "progress_revision": 1796775974957
     },
