@@ -1,7 +1,7 @@
 {
   "version": 1,
   "device_id": "roberto-nitro",
-  "exported_at": "2026-12-14T13:00:00.817+00:00",
+  "exported_at": "2026-12-15T10:49:18.088+00:00",
   "profiles": [
     {
       "name": "Reader",
@@ -144,12 +144,12 @@
       "status": "reading",
       "percent": 36.6,
       "page": 441,
-      "page_total": 1194,
+      "page_total": 1193,
       "bookmark_word": null,
       "bookmark_text": null,
       "rating": null,
       "added_at": "2026-10-30T10:56:48.494+00:00",
-      "updated_at": "2026-12-14T12:59:48.003+00:00",
+      "updated_at": "2026-12-14T14:32:39.236+00:00",
       "finished_at": null,
       "progress_revision": 1796908971669
     },
