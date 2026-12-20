@@ -11,7 +11,7 @@ offline.
 - **Catalog** — browse and search 70,000+ Project Gutenberg books through
   [Gutendex](https://gutendex.com), with a Project Gutenberg search fallback when
   Gutendex is unavailable; filter by language and genre/topic.
-- **Reader** — paginated reading with page counter and progress bar, auto-scroll
+- **Reader** — continuous reading with page counter and progress bar, auto-scroll
   reader (adjustable RPM), RSVP speed reader, font size A−/A+, in-book search,
   highlights in four colors with margin notes, line bookmarks, dictionary lookup
   for selected words, “Save progress here”, “Mark finished” and download for
@@ -28,8 +28,8 @@ offline.
   repository’s git remote, so use a fork or remote you can push to. Uploaded
   books are shared via `data/sync/uploads/`.
 - **Offline reading & PWA** — a Service Worker caches the app shell, IndexedDB
-  stores downloaded books, progress and highlights, and the app can be installed
-  to the home screen or desktop.
+  stores downloaded books and progress, highlights/notes are cached locally, and
+  the app can be installed to the home screen or desktop.
 - **Optional password** — set `APP_PASSWORD` to require a shared login from all
   devices; leave it unset for an open instance.
 
