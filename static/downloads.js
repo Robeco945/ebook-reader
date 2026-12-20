@@ -86,7 +86,7 @@
 
     if (empty) empty.hidden = true;
     if (count) {
-      count.textContent = `${books.length} book${books.length === 1 ? "" : "s"}`;
+      count.textContent = ` · ${books.length} book${books.length === 1 ? "" : "s"}`;
     }
 
     const fragment = document.createDocumentFragment();

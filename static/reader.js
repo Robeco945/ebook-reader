@@ -1147,6 +1147,7 @@
 
     const articleRect = article.getBoundingClientRect();
     const fragment = document.createDocumentFragment();
+    const notePills = [];
 
     for (const item of highlights) {
       const startLoc = locateWord(item.start_word);
@@ -1157,6 +1158,7 @@
       sharedRange.setEnd(endLoc.node, endLoc.endOffset);
       const rects = sharedRange.getClientRects();
       let firstBoxTop = null;
+      let firstBoxRight = null;
 
       for (const rect of rects) {
         if (rect.width < 1 || rect.height < 1) continue;
@@ -1169,7 +1171,10 @@
         box.style.left = `${Math.round(left)}px`;
         box.style.width = `${Math.round(rect.width)}px`;
         box.style.height = `${Math.round(rect.height)}px`;
-        if (firstBoxTop === null) firstBoxTop = top;
+        if (firstBoxTop === null) {
+          firstBoxTop = top;
+          firstBoxRight = rect.right;
+        }
         fragment.appendChild(box);
       }
 
@@ -1184,11 +1189,21 @@
           event.stopPropagation();
           openDrawer("highlights");
         });
+        notePills.push({ tag, firstBoxRight });
         fragment.appendChild(tag);
       }
     }
 
     highlightsLayerEl.appendChild(fragment);
+    const viewportWidth = document.documentElement.clientWidth;
+    for (const { tag, firstBoxRight } of notePills) {
+      if (articleRect.right + 54 <= viewportWidth - 4) continue;
+      const pillWidth = tag.getBoundingClientRect().width;
+      const desiredLeft = Math.max(articleRect.left, firstBoxRight + 4);
+      const left = Math.min(desiredLeft, viewportWidth - 4 - pillWidth);
+      tag.style.right = "auto";
+      tag.style.left = `${Math.round(left - articleRect.left)}px`;
+    }
   }
 
   function scrollToWordIndex(wordIndex, smooth = true) {

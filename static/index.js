@@ -10,6 +10,17 @@
   const continueRow = document.getElementById("continue-row");
   const navCount = document.getElementById("nav-library-count");
   const genreChips = document.getElementById("genre-chips");
+  const genreScroll = document.getElementById("genre-scroll");
+
+  function updateGenreScroll() {
+    if (!genreChips || !genreScroll) return;
+    const max = genreChips.scrollWidth - genreChips.clientWidth;
+    genreScroll.classList.toggle("can-scroll-left", genreChips.scrollLeft > 1);
+    genreScroll.classList.toggle(
+      "can-scroll-right",
+      max > 1 && genreChips.scrollLeft < max - 1
+    );
+  }
 
   const state = {
     query: "",
@@ -357,7 +368,11 @@
       updateChips();
       loadBooks(true);
     });
+    genreChips.addEventListener("scroll", updateGenreScroll, { passive: true });
+    window.addEventListener("resize", updateGenreScroll);
+    window.addEventListener("load", updateGenreScroll);
     updateChips();
+    requestAnimationFrame(updateGenreScroll);
   }
 
   loadMoreBtn.addEventListener("click", () => loadBooks(false));

@@ -347,7 +347,7 @@ a {
   display: flex;
   align-items: center;
   gap: 10px;
-  width: min(860px, 100%);
+  width: 100%;
   margin: 16px auto 0;
 }
 
@@ -360,14 +360,76 @@ a {
   text-transform: uppercase;
 }
 
+.genre-scroll {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.genre-scroll::before,
+.genre-scroll::after {
+  position: absolute;
+  top: 0;
+  bottom: 8px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  width: 44px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+  color: var(--accent);
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.genre-scroll::before {
+  content: "‹";
+  left: 0;
+  justify-content: flex-start;
+  padding-left: 2px;
+  background: linear-gradient(to right, var(--bg) 35%, transparent);
+}
+
+.genre-scroll::after {
+  content: "›";
+  right: 0;
+  justify-content: flex-end;
+  padding-right: 2px;
+  background: linear-gradient(to left, var(--bg) 35%, transparent);
+}
+
+.genre-scroll.can-scroll-left::before,
+.genre-scroll.can-scroll-right::after {
+  opacity: 1;
+}
+
 .genre-chips {
   display: flex;
-  flex: 1;
   gap: 6px;
   overflow-x: auto;
-  padding: 3px 2px 7px;
+  padding: 3px 2px 4px;
+  scrollbar-color: var(--border) transparent;
   scrollbar-width: thin;
   -webkit-overflow-scrolling: touch;
+}
+
+.genre-chips::-webkit-scrollbar {
+  height: 8px;
+}
+
+.genre-chips::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.genre-chips::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: var(--border);
+}
+
+.genre-chips::-webkit-scrollbar-thumb:hover {
+  background: var(--muted);
 }
 
 .genre-chip {
@@ -2151,6 +2213,11 @@ body.bookmark-picking .book-content {
     flex-direction: column;
     align-items: flex-start;
     gap: 6px;
+    width: 100%;
+  }
+
+  .genre-scroll {
+    flex: none;
     width: 100%;
   }
 
