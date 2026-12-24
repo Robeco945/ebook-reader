@@ -1,7 +1,7 @@
 {
   "version": 1,
   "device_id": "robecopc",
-  "exported_at": "2026-12-20T23:17:30.279+00:00",
+  "exported_at": "2026-12-24T00:54:19.341+00:00",
   "profiles": [
     {
       "name": "Reader",
@@ -149,7 +149,7 @@
       "bookmark_text": null,
       "rating": null,
       "added_at": "2026-10-30T10:56:48.494+00:00",
-      "updated_at": "2026-12-20T23:17:17.797+00:00",
+      "updated_at": "2026-12-24T00:54:06.792+00:00",
       "finished_at": null,
       "progress_revision": 1796908971669
     },
