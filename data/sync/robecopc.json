@@ -1,7 +1,7 @@
 {
   "version": 1,
   "device_id": "robecopc",
-  "exported_at": "2026-12-24T00:55:55.137+00:00",
+  "exported_at": "2026-12-24T00:57:06.786+00:00",
   "profiles": [
     {
       "name": "Reader",
@@ -143,13 +143,13 @@
       "cover": "https://www.gutenberg.org/cache/epub/766/pg766.cover.medium.jpg",
       "status": "reading",
       "percent": 36.8,
-      "page": 443,
+      "page": 444,
       "page_total": 1193,
       "bookmark_word": null,
       "bookmark_text": null,
       "rating": null,
       "added_at": "2026-10-30T10:56:48.494+00:00",
-      "updated_at": "2026-12-24T00:55:54.998+00:00",
+      "updated_at": "2026-12-24T00:56:54.289+00:00",
       "finished_at": null,
       "progress_revision": 1796908971669
     },
