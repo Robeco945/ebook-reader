@@ -1,7 +1,7 @@
 {
   "version": 1,
   "device_id": "robecopc",
-  "exported_at": "2026-12-25T02:21:56.837+00:00",
+  "exported_at": "2026-12-25T02:22:32.402+00:00",
   "profiles": [
     {
       "name": "Reader",
@@ -142,14 +142,14 @@
       "author": "Charles Dickens",
       "cover": "https://www.gutenberg.org/cache/epub/766/pg766.cover.medium.jpg",
       "status": "reading",
-      "percent": 36.9,
+      "percent": 37.0,
       "page": 446,
       "page_total": 1193,
       "bookmark_word": null,
       "bookmark_text": null,
       "rating": null,
       "added_at": "2026-10-30T10:56:48.494+00:00",
-      "updated_at": "2026-12-25T02:21:44.278+00:00",
+      "updated_at": "2026-12-25T02:22:19.969+00:00",
       "finished_at": null,
       "progress_revision": 1796908971669
     },
